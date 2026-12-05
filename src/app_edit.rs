@@ -1623,6 +1623,10 @@ impl TuskApp {
                     )),
                 )
             })
+            .when(
+                view == TabView::Data && self.is_redis() && tab.draft.is_none(),
+                |this| this.child(self.ttl_button(ix, cx)),
+            )
             .when(view == TabView::Index && editable, |this| {
                 this.child(pill("idx-add", "+ Index", false, cx).on_click(
                     cx.listener(move |this, _, window, cx| this.add_index_row(ix, window, cx)),

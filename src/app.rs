@@ -45,6 +45,8 @@ mod nav;
 mod objects_menu;
 #[path = "app_panels.rs"]
 mod panels;
+#[path = "app_redis.rs"]
+mod redis_view;
 #[path = "app_rowdetail.rs"]
 mod rowdetail;
 #[path = "app_tools.rs"]
@@ -327,6 +329,18 @@ pub struct TuskApp {
     /// Sidebar folders of the current connection/database/schema.
     obj_groups: Vec<crate::objects::ObjectGroup>,
     obj_groups_collapsed: std::collections::HashSet<String>,
+    /// Unfolded Redis key folders (`api_cache:sidebar:`), see `redis_tree`.
+    redis_open: std::collections::HashSet<String>,
+    /// SCAN glob the listed Redis keys came from ("" = every key).
+    redis_pattern: String,
+    /// A Redis key page is loading.
+    redis_busy: bool,
+    /// Redis keys' expiry by (schema, key): None = never expires.
+    key_expiry: std::collections::HashMap<(String, String), Option<std::time::SystemTime>>,
+    /// Open TTL popover of a key tab.
+    ttl_edit: Option<redis_view::TtlEdit>,
+    /// Open New Key popover.
+    new_key: Option<redis_view::NewKey>,
     obj_group_renaming: Option<(String, Entity<InputState>, Subscription)>,
     /// "Search for connection…" on the welcome list.
     conn_search: Entity<InputState>,
@@ -424,6 +438,12 @@ impl TuskApp {
             conn_pick: Default::default(),
             obj_groups: Vec::new(),
             obj_groups_collapsed: Default::default(),
+            redis_open: Default::default(),
+            redis_pattern: String::new(),
+            redis_busy: false,
+            key_expiry: Default::default(),
+            ttl_edit: None,
+            new_key: None,
             obj_group_renaming: None,
             conn_search,
             groups: db::load_groups(),
@@ -1015,6 +1035,7 @@ impl TuskApp {
             c.set_schema(&schema);
         }
         self.objects_loading = true;
+        self.redis_pattern.clear();
         cx.notify();
         cx.spawn(async move |weak, cx: &mut AsyncApp| {
             let result = db::fetch_objects(&pool, &schema).await;
@@ -1163,6 +1184,9 @@ impl TuskApp {
         }));
         self.activate_tab(self.tabs.len() - 1, cx);
         self.pending_table = Some(table.clone());
+        if self.is_redis() {
+            self.fetch_key_ttl(table.schema.clone(), table.name.clone(), cx);
+        }
         cx.notify();
         // Initial metadata + count + first window off the UI thread.
         grid::reload(&state, cx);
@@ -1299,6 +1323,10 @@ impl TuskApp {
             return;
         };
         let state = g.state.clone();
+        let (schema, key) = (g.table.schema.clone(), g.table.name.clone());
+        if self.is_redis() {
+            self.fetch_key_ttl(schema, key, cx);
+        }
         // Pending edits survive a refresh (keyed by ctid).
         grid::reload(&state, cx);
     }
@@ -3078,6 +3106,7 @@ impl TuskApp {
             .as_ref()
             .filter(|r| r.kind == kind && r.name == name);
         let icon = kind.icon();
+        let tag = self.objects.tags.get(name).cloned();
         let name = name.to_string();
         let row_id = format!("obj-row-{}-{}", kind.label(), name);
         let label: AnyElement = match editing {
@@ -3103,6 +3132,7 @@ impl TuskApp {
                     muted
                 })
                 .when(dropping, |this| this.line_through())
+                .when(tag.is_some(), |this| this.flex_1().min_w_0().truncate())
                 .child(renamed.clone().unwrap_or_else(|| name.clone()))
                 .into_any_element(),
         };
@@ -3128,6 +3158,7 @@ impl TuskApp {
             .hover(|this| this.bg(muted.opacity(0.08)))
             .child(icon)
             .child(label)
+            .children(tag.map(|t| Self::key_type_badge(&t)))
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.sidebar_focus.focus(window, cx);
                 this.on_pick_object(kind_c.clone(), name_c.clone(), window, cx);
@@ -3152,6 +3183,12 @@ impl TuskApp {
         let background = cx.theme().background;
         let filter_text = self.filter.read(cx).value().to_string();
         let filter_lower = filter_text.to_lowercase();
+        let redis = db::engine() == crate::engine::Engine::Redis;
+        let panel_title = if redis && self.sidebar_panel == SidebarPanel::Tables {
+            "Keys"
+        } else {
+            self.sidebar_panel.title()
+        };
 
         // The active panel's objects (views panel also lists matviews).
         let mut items: Vec<(TableKind, &String)> = Vec::new();
@@ -3184,10 +3221,7 @@ impl TuskApp {
         let empty_msg = if self.objects_loading {
             Some("Loading objects…".to_string())
         } else if matching.is_empty() {
-            Some(format!(
-                "No {} in this schema.",
-                self.sidebar_panel.title().to_lowercase()
-            ))
+            Some(format!("No {} in this schema.", panel_title.to_lowercase()))
         } else {
             None
         };
@@ -3236,9 +3270,22 @@ impl TuskApp {
                 }
             }
         }
-        for (i, (kind, name)) in matching.iter().enumerate() {
-            if !grouped[i] {
-                list = list.child(self.object_row(kind.clone(), name, cx));
+        if redis && self.sidebar_panel == SidebarPanel::Tables {
+            let keys: Vec<&String> = matching
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| !grouped[*i])
+                .map(|(_, (_, n))| *n)
+                .collect();
+            let mut rows = Vec::new();
+            self.redis_tree("", &keys, 0, !filter_lower.is_empty(), &mut rows, cx);
+            rows.extend(self.redis_list_footer(&filter_text, cx));
+            list = list.children(rows);
+        } else {
+            for (i, (kind, name)) in matching.iter().enumerate() {
+                if !grouped[i] {
+                    list = list.child(self.object_row(kind.clone(), name, cx));
+                }
             }
         }
         // Tables being designed: a green pending row until ⌘S creates them.
@@ -3296,6 +3343,11 @@ impl TuskApp {
                                 .font_family(crate::settings::ui_font()),
                         ),
                     )
+                    // New Key stays reachable while filtering (a folder's
+                    // "New Key Here…" opens its popover).
+                    .when(redis && self.sidebar_panel == SidebarPanel::Tables, |d| {
+                        d.child(self.sidebar_new_button(cx))
+                    })
                     .child(
                         div()
                             .id("sidebar-filter-close")
@@ -3329,8 +3381,12 @@ impl TuskApp {
                             .text_color(muted)
                             .child(format!(
                                 "{} ({})",
-                                self.sidebar_panel.title().to_uppercase(),
-                                matching.len()
+                                panel_title.to_uppercase(),
+                                if redis && self.sidebar_panel == SidebarPanel::Tables {
+                                    self.redis_count_label(matching.len())
+                                } else {
+                                    matching.len().to_string()
+                                }
                             )),
                     )
                     .child(self.sidebar_new_button(cx))

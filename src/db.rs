@@ -1458,6 +1458,12 @@ pub struct ObjectTree {
     pub views: Vec<String>,
     pub matviews: Vec<String>,
     pub functions: Vec<String>,
+    /// A short tag per table shown in the sidebar (Redis: the key's type).
+    pub tags: std::collections::HashMap<String, String>,
+    /// Redis: the SCAN cursor when more keys are left to load.
+    pub cursor: Option<String>,
+    /// Redis: keys in the database (DBSIZE), loaded or not.
+    pub total: Option<i64>,
 }
 
 const SQL_DATABASES: &str = "SELECT datname::text FROM pg_database

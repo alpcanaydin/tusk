@@ -1802,19 +1802,15 @@ mod live_save_tests {
         for cmd in ["FLUSHDB", "SET user:1 alice@x", "EXPIRE user:1 3600"] {
             rt.block_on(d.query_rows(cmd.into(), 1)).unwrap();
         }
-        let mut g = GridDelegate::new(db.clone(), "db3".into(), "keys".into(), true);
-        g.metas = rt.block_on(d.columns("db3".into(), "keys".into())).unwrap();
-        let original = vec![
-            Value::from("user:1"),
-            Value::from("string"),
-            Value::from(3600),
-            Value::from("alice@x"),
-        ];
+        let mut g = GridDelegate::new(db.clone(), "db3".into(), "user:1".into(), true);
+        g.metas = rt
+            .block_on(d.columns("db3".into(), "user:1".into()))
+            .unwrap();
         g.edits.insert(
-            "pk:[\"user:1\"]".into(),
+            "pk:[\"alice@x\"]".into(),
             RowEdit {
-                original,
-                changes: BTreeMap::from([(3, Some("carol@x".to_string()))]),
+                original: vec![Value::from("alice@x")],
+                changes: BTreeMap::from([(0, Some("carol@x".to_string()))]),
             },
         );
         let stmts = g.save_statements();
