@@ -136,6 +136,12 @@ impl TuskApp {
                 app.import_csv_into(n, w, cx)
             }));
         }
+        if is_table && db::engine() == crate::engine::Engine::Redis {
+            let expire = Self::expire_menu(name.clone(), window, cx);
+            menu = menu
+                .separator()
+                .item(PopupMenuItem::submenu("Expire In", expire));
+        }
         let member = format!("{}:{name}", kind.label());
         let group_menu = Self::move_to_group_menu(member, window, cx);
         menu = menu
@@ -474,6 +480,9 @@ impl TuskApp {
     /// Sidebar `+ ⌄`: "+" creates right away (a table, or a view in the
     /// Views panel); the chevron lists every kind of object.
     pub(super) fn sidebar_new_button(&self, cx: &mut Context<Self>) -> AnyElement {
+        if self.is_redis() && self.sidebar_panel == super::SidebarPanel::Tables {
+            return self.new_key_button(cx);
+        }
         let muted = cx.theme().muted_foreground;
         let views = self.sidebar_panel == super::SidebarPanel::Views;
         let plus = Button::new("sidebar-new")
