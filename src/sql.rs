@@ -416,7 +416,7 @@ impl QueryDelegate {
                 .iter()
                 .filter_map(|(col, v)| {
                     let meta = src.columns.get(*col)?.as_ref()?;
-                    params.push(v.clone());
+                    params.push(crate::cell_edit::param_for(&meta.sql_type, v.clone()));
                     Some(format!(
                         "{} = {}",
                         d.quote(&meta.name),

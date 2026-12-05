@@ -696,7 +696,7 @@ impl GridDelegate {
                 let Some(m) = self.metas.get(*col) else {
                     continue;
                 };
-                params.push(v.clone());
+                params.push(cell_edit::param_for(&m.sql_type, v.clone()));
                 cols.push(d.quote(&m.name));
                 vals.push(d.param(params.len(), Some(&m.sql_type)));
             }
@@ -726,7 +726,7 @@ impl GridDelegate {
                 .iter()
                 .filter_map(|(col, v)| {
                     let m = self.metas.get(*col)?;
-                    params.push(v.clone());
+                    params.push(cell_edit::param_for(&m.sql_type, v.clone()));
                     Some(format!(
                         "{} = {}",
                         d.quote(&m.name),
