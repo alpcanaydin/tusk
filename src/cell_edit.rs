@@ -486,6 +486,14 @@ mod tests {
     use super::{EditValue, change_for, invalid_for, split_date, split_time};
 
     #[test]
+    fn long_json_is_edited_whole() {
+        let v = serde_json::json!({ "k": "x".repeat(300) });
+        let text = crate::grid::cell_text(&v);
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&text).unwrap(), v);
+        assert!(change_for(Some(EditValue::Text(text)), Some(&v)).is_none());
+    }
+
+    #[test]
     fn numeric_columns_reject_text() {
         assert!(invalid_for("integer", "QA").is_some());
         assert!(invalid_for("int4", "").is_some());
