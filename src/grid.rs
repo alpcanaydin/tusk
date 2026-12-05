@@ -1165,7 +1165,9 @@ pub(crate) fn cell_text(v: &Value) -> String {
             let inner: Vec<String> = a.iter().map(cell_text).collect();
             format!("{{{}}}", inner.join(","))
         }
-        Value::Array(_) | Value::Object(_) => json_preview(v),
+        // The whole document: this text is what gets edited, copied, exported
+        // and written back. The grid draws its own short preview.
+        Value::Array(_) | Value::Object(_) => v.to_string(),
     }
 }
 
@@ -1272,7 +1274,13 @@ pub(crate) fn render_value(
         }
         Value::Array(_) => base
             .text_color(t.colors.foreground)
-            .child(truncate_chars(&cell_text(v), 160))
+            .child(
+                if crate::db::dialect() == crate::engine::Dialect::Postgres {
+                    truncate_chars(&cell_text(v), 160)
+                } else {
+                    json_preview(v)
+                },
+            )
             .into_any_element(),
         Value::Object(_) => base
             .text_color(t.colors.muted_foreground)
