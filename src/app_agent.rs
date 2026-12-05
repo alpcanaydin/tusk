@@ -1610,6 +1610,15 @@ impl TuskApp {
             .border_color(border)
             .bg(bg)
             .occlude()
+            // The panel occludes the root, so a resize drag over it is
+            // tracked (and ended) here as well.
+            .on_mouse_move(cx.listener(|this, e: &MouseMoveEvent, window, cx| {
+                this.drag_ai_panel(f32::from(e.position.x), window, cx);
+            }))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|this, _: &MouseUpEvent, _, _| this.ai.drag = None),
+            )
             .child(
                 div()
                     .id("ai-edge")
