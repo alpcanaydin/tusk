@@ -1,5 +1,5 @@
 {
-  description = "Tusk database client for Nix and NixOS";
+  description = "Ramen database client for Nix and NixOS";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
@@ -8,29 +8,32 @@
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
-      tusk = pkgs.callPackage ./nix/package.nix { };
+      ramen = pkgs.callPackage ./nix/package.nix { };
     in
     {
       packages.${system} = {
-        inherit tusk;
-        default = tusk;
+        inherit ramen;
+        default = ramen;
+        # Configurations written before 0.3.0 use the app's old name.
+        tusk = ramen;
       };
 
       apps.${system}.default = {
         type = "app";
-        program = "${tusk}/bin/tusk";
-        meta.description = tusk.meta.description;
+        program = "${ramen}/bin/ramen";
+        meta.description = ramen.meta.description;
       };
 
-      # Nixpkgs already has an unrelated Evernote client named "tusk".
       overlays.default = final: _prev: {
-        tusk-database = final.callPackage ./nix/package.nix { };
+        ramen = final.callPackage ./nix/package.nix { };
+        # The overlay's name before 0.3.0, when the app was called Tusk.
+        tusk-database = final.ramen;
       };
 
       checks.${system} = {
-        package = tusk;
-        runtime = pkgs.callPackage ./nix/check.nix { inherit tusk; };
-        formatting = pkgs.runCommand "tusk-nix-formatting" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
+        package = ramen;
+        runtime = pkgs.callPackage ./nix/check.nix { inherit ramen; };
+        formatting = pkgs.runCommand "ramen-nix-formatting" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
           nixfmt --check ${./flake.nix} ${./nix/package.nix} ${./nix/check.nix}
           touch "$out"
         '';

@@ -25,13 +25,13 @@ let
   ];
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
-  pname = "tusk";
+  pname = "ramen";
   # Pin a published release: Cargo.toml may already name an unreleased version.
-  version = "0.2.1";
+  version = "0.3.0";
 
   src = fetchurl {
-    url = "https://github.com/alpcanaydin/tusk/releases/download/v${finalAttrs.version}/Tusk-${finalAttrs.version}-ubuntu-amd64.deb";
-    hash = "sha256-y2zaoqNl7Vpg48ykZGFEqsFyrfgkLSpn2QqGdy/5whc=";
+    url = "https://github.com/reyzai/ramen/releases/download/v${finalAttrs.version}/Ramen-${finalAttrs.version}-ubuntu-amd64.deb";
+    hash = "sha256-EjeVTrZudG9WvCeTfC8yC//86j98/3H48puwul7o24M=";
   };
 
   nativeBuildInputs = [
@@ -57,29 +57,29 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     mkdir -p "$out"
     cp -a source/usr/. "$out/"
 
-    # Keep the bundled, patched language servers private to Tusk.
-    mkdir -p "$out/libexec/tusk"
-    mv "$out/bin/postgres-language-server" "$out/bin/sqls" "$out/libexec/tusk/"
-    substituteInPlace "$out/share/applications/tusk.desktop" \
-      --replace-fail "Exec=tusk" "Exec=$out/bin/tusk"
+    # Keep the bundled, patched language servers private to Ramen.
+    mkdir -p "$out/libexec/ramen"
+    mv "$out/bin/postgres-language-server" "$out/bin/sqls" "$out/libexec/ramen/"
+    substituteInPlace "$out/share/applications/ramen.desktop" \
+      --replace-fail "Exec=ramen" "Exec=$out/bin/ramen"
     runHook postInstall
   '';
 
   postFixup = ''
-    wrapProgram "$out/bin/tusk" \
+    wrapProgram "$out/bin/ramen" \
       --prefix LD_LIBRARY_PATH : "/run/opengl-driver/lib:${lib.makeLibraryPath runtimeLibraries}" \
       --prefix PATH : "${lib.makeBinPath [ postgresql_18 ]}" \
-      --set-default TUSK_PG_BIN "${lib.getBin postgresql_18}/bin" \
-      --set-default TUSK_PGLS "$out/libexec/tusk/postgres-language-server" \
-      --set-default TUSK_SQLS "$out/libexec/tusk/sqls"
+      --set-default RAMEN_PG_BIN "${lib.getBin postgresql_18}/bin" \
+      --set-default RAMEN_PGLS "$out/libexec/ramen/postgres-language-server" \
+      --set-default RAMEN_SQLS "$out/libexec/ramen/sqls"
   '';
 
   meta = {
     description = "Native GPU-rendered database client with bundled SQL language servers";
-    homepage = "https://github.com/alpcanaydin/tusk";
+    homepage = "https://github.com/reyzai/ramen";
     license = lib.licenses.mit;
     platforms = [ "x86_64-linux" ];
     sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
-    mainProgram = "tusk";
+    mainProgram = "ramen";
   };
 })

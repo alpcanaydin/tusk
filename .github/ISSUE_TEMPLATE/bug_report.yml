@@ -29,7 +29,7 @@ body:
     attributes:
       label: Ramen version
       description: "Ramen ▸ About Ramen on macOS, or \"app: about ramen\" in the command palette"
-      placeholder: "0.2.1"
+      placeholder: "0.3.0"
     validations:
       required: true
   - type: dropdown

@@ -1,18 +1,22 @@
-# Maintainer: Tusk contributors
-pkgname=tusk
-pkgver=0.2.1
+# Maintainer: Ramen contributors
+pkgname=ramen
+pkgver=0.3.0
 pkgrel=1
 pkgdesc='GPU-rendered database client for Wayland and Xwayland'
 arch=('x86_64')
-url='https://github.com/alpcanaydin/tusk'
+url='https://github.com/reyzai/ramen'
 license=('MIT')
 depends=('dbus' 'fontconfig' 'libxcb' 'libxkbcommon' 'libxkbcommon-x11' 'vulkan-icd-loader')
 makedepends=('rustup' 'clang' 'cmake' 'go' 'git' 'curl' 'pkgconf' 'wayland')
 optdepends=('gnome-keyring: save credentials with Secret Service'
             'postgresql: backup and restore')
+# The app was called Tusk before 0.3.0.
+provides=('tusk')
+conflicts=('tusk')
+replaces=('tusk')
 options=('!lto')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('53b0e753a332de5bc20bbacf041ad8a24d6eaeffb6de773ddc264532cc355b64')
+sha256sums=('9a51b242419c581830aa85ca34e96820e74b0ae3a7fe0119b73fec6f687ef297')
 
 prepare() {
     cd "$pkgname-$pkgver"
@@ -30,10 +34,10 @@ build() {
 
 package() {
     cd "$pkgname-$pkgver"
-    install -Dm755 target/release/tusk -t "$pkgdir/usr/bin"
+    install -Dm755 target/release/ramen -t "$pkgdir/usr/bin"
     install -Dm755 "$srcdir/ls/postgres-language-server" "$srcdir/ls/sqls" -t "$pkgdir/usr/bin"
-    install -Dm644 assets/linux/tusk.desktop -t "$pkgdir/usr/share/applications"
-    install -Dm644 assets/icon/tusk-1024.png "$pkgdir/usr/share/icons/hicolor/1024x1024/apps/tusk.png"
-    install -Dm644 assets/icon/Tusk.icon/Assets/elephant.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/tusk.svg"
+    install -Dm644 assets/linux/ramen.desktop -t "$pkgdir/usr/share/applications"
+    install -Dm644 assets/icon/ramen-1024.png "$pkgdir/usr/share/icons/hicolor/1024x1024/apps/ramen.png"
+    install -Dm644 assets/icon/ramen-icon.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/ramen.svg"
     install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
 }
