@@ -17,16 +17,16 @@ import { loadFont as loadMono } from "@remotion/google-fonts/JetBrainsMono";
 export const { fontFamily: SANS } = loadInter("normal", { weights: ["400", "600", "700", "800"], subsets: ["latin"] });
 export const { fontFamily: MONO } = loadMono("normal", { weights: ["500"], subsets: ["latin"] });
 
-export const ACCENT = "#8B7CF6"; // Ramen's violet accent
+export const ACCENT = "#F7B04A"; // Ramen's amber
 const EASE = Easing.bezier(0.16, 1, 0.3, 1);
 
 export const Backdrop: React.FC = () => {
   const frame = useCurrentFrame();
   return (
-    <AbsoluteFill style={{ background: "radial-gradient(120% 90% at 50% 0%, #1b1640 0%, #0c0b16 55%, #07070b 100%)" }}>
+    <AbsoluteFill style={{ background: "radial-gradient(120% 90% at 50% 0%, #3a1d08 0%, #150d08 55%, #07070b 100%)" }}>
       <AbsoluteFill
         style={{
-          background: `radial-gradient(40% 35% at ${30 + Math.sin(frame / 90) * 6}% ${75 + Math.cos(frame / 110) * 4}%, rgba(139,124,246,0.16), transparent 70%)`,
+          background: `radial-gradient(40% 35% at ${30 + Math.sin(frame / 90) * 6}% ${75 + Math.cos(frame / 110) * 4}%, rgba(247,176,74,0.16), transparent 70%)`,
         }}
       />
     </AbsoluteFill>
@@ -121,7 +121,7 @@ export const Caption: React.FC<{
         borderRadius: 18,
         background: "rgba(12,11,22,0.82)",
         backdropFilter: "blur(14px)",
-        boxShadow: "0 20px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(139,124,246,0.35)",
+        boxShadow: "0 20px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(247,176,74,0.35)",
         fontFamily: SANS,
         color: "white",
         whiteSpace: "nowrap",
@@ -158,7 +158,7 @@ export const Logo: React.FC<{ size: number; delay?: number }> = ({ size, delay =
   return (
     <Img
       src={staticFile("logo.png")}
-      style={{ width: size, height: size, scale: String(0.6 + 0.4 * s), opacity: Math.min(1, s * 1.4), filter: "drop-shadow(0 30px 60px rgba(90,80,200,0.45))" }}
+      style={{ width: size, height: size, scale: String(0.6 + 0.4 * s), opacity: Math.min(1, s * 1.4), filter: "drop-shadow(0 30px 60px rgba(207,111,18,0.45))" }}
     />
   );
 };

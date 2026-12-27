@@ -87,7 +87,7 @@ export const Window3D: React.FC<{
           overflow: "hidden",
           background: "#000",
           boxShadow: glow
-            ? `0 50px 140px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.10), 0 0 120px rgba(139,124,246,${0.18 * p})`
+            ? `0 50px 140px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.10), 0 0 120px rgba(247,176,74,${0.18 * p})`
             : "0 50px 140px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.10)",
         }}
       >
@@ -200,7 +200,7 @@ export const Spotlight: React.FC<{ x: number; y: number; w: number; h: number; f
         ...pct(x - pad, y - pad, w + pad * 2, h + pad * 2, base),
         borderRadius: 12,
         opacity: o,
-        boxShadow: `0 0 0 3000px rgba(4,3,12,0.62), 0 0 0 2px ${ACCENT}, 0 0 40px rgba(139,124,246,0.6)`,
+        boxShadow: `0 0 0 3000px rgba(4,3,12,0.62), 0 0 0 2px ${ACCENT}, 0 0 40px rgba(247,176,74,0.6)`,
       }}
     />
   );
@@ -257,7 +257,7 @@ export const Keycaps: React.FC<{ keys: string[]; at: number; size?: number; gap?
               fontSize: size * 0.46,
               color: "white",
               background: "linear-gradient(180deg, #2a2840 0%, #1a1929 100%)",
-              boxShadow: `inset 0 ${-8 + press * 6}px 0 rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.18), 0 ${18 - press * 12}px 40px rgba(0,0,0,0.55), 0 0 0 1px rgba(139,124,246,${0.35 + press * 0.5}), 0 0 ${press * 50}px rgba(139,124,246,0.7)`,
+              boxShadow: `inset 0 ${-8 + press * 6}px 0 rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.18), 0 ${18 - press * 12}px 40px rgba(0,0,0,0.55), 0 0 0 1px rgba(247,176,74,${0.35 + press * 0.5}), 0 0 ${press * 50}px rgba(247,176,74,0.7)`,
               translate: `0 ${(1 - inP) * 60 + press * 6}px`,
               opacity: Math.min(1, inP * 1.5),
             }}
@@ -315,7 +315,7 @@ export const Kinetic: React.FC<{
               filter: `blur(${(1 - p) * 14}px)`,
               ...(accent.includes(i)
                 ? {
-                    backgroundImage: "linear-gradient(90deg, #c4b5fd 0%, #8b7cf6 45%, #60a5fa 100%)",
+                    backgroundImage: "linear-gradient(90deg, #ffe2ad 0%, #f7b04a 45%, #e2801f 100%)",
                     WebkitBackgroundClip: "text",
                     color: "transparent",
                     // a text-shadow would show through the transparent fill; draw it behind instead
@@ -447,7 +447,7 @@ export const FloorGrid: React.FC<{ opacity?: number }> = ({ opacity = 0.5 }) => 
           transform: "rotateX(72deg)",
           transformOrigin: "50% 0",
           backgroundImage:
-            "linear-gradient(rgba(139,124,246,0.35) 1px, transparent 1px), linear-gradient(90deg, rgba(139,124,246,0.35) 1px, transparent 1px)",
+            "linear-gradient(rgba(247,176,74,0.35) 1px, transparent 1px), linear-gradient(90deg, rgba(247,176,74,0.35) 1px, transparent 1px)",
           backgroundSize: "80px 80px",
           backgroundPosition: `0 ${(frame * 1.6) % 80}px`,
           maskImage: "linear-gradient(to bottom, transparent 0%, black 30%, black 60%, transparent 100%)",

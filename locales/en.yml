@@ -396,6 +396,7 @@ whats_new:
 # About window. The app name and the version number stay raw.
 about:
   version: Version %{version}
+  by: Brought to you by
 
 conn:
   wallet_no_pem: "The wallet has no ewallet.pem. Download it again from Oracle Cloud, or make one: openssl pkcs12 -in ewallet.p12 -out ewallet.pem"
