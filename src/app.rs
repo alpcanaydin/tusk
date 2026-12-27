@@ -10,6 +10,7 @@ use gpui_kit::component::TitleBar;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::menu::{ContextMenuExt as _, DropdownMenu, PopupMenuItem};
+use gpui_kit::component::popover::Popover;
 use gpui_kit::component::table::{TableEvent, TableState};
 use gpui_kit::component::theme::ActiveTheme as _;
 use gpui_kit::component::{Disableable as _, Icon, Sizable as _, h_resizable, resizable_panel};
@@ -28,6 +29,8 @@ use crate::tr;
 
 #[path = "app_agent.rs"]
 mod agent_panel;
+#[path = "app_connpicker.rs"]
+mod conn_picker;
 #[path = "app_conns.rs"]
 mod conns;
 #[path = "app_ddl.rs"]
@@ -46,6 +49,8 @@ mod nav;
 mod objects_menu;
 #[path = "app_panels.rs"]
 mod panels;
+#[path = "app_redis.rs"]
+mod redis_view;
 #[path = "app_rowdetail.rs"]
 mod rowdetail;
 #[path = "app_tools.rs"]
@@ -327,6 +332,8 @@ pub struct TuskApp {
     row_panel: rowdetail::RowDetailState,
     /// The AI chat panel (right side).
     ai: agent_panel::AiPanel,
+    /// The open connection switcher in the title bar.
+    conn_picker: Option<Entity<conn_picker::ConnPicker>>,
     /// ⌥⌘P sheet: the pending SQL of the active tab.
     preview: Option<Entity<gpui_kit::component::input::EditorState>>,
     /// ⌘. sheet: the server's sessions.
@@ -373,6 +380,18 @@ pub struct TuskApp {
     /// Sidebar folders of the current connection/database/schema.
     obj_groups: Vec<crate::objects::ObjectGroup>,
     obj_groups_collapsed: std::collections::HashSet<String>,
+    /// Unfolded Redis key folders (`api_cache:sidebar:`), see `redis_tree`.
+    redis_open: std::collections::HashSet<String>,
+    /// SCAN glob the listed Redis keys came from ("" = every key).
+    redis_pattern: String,
+    /// A Redis key page is loading.
+    redis_busy: bool,
+    /// Redis keys' expiry by (schema, key): None = never expires.
+    key_expiry: std::collections::HashMap<(String, String), Option<std::time::SystemTime>>,
+    /// Open TTL popover of a key tab.
+    ttl_edit: Option<redis_view::TtlEdit>,
+    /// Open New Key popover.
+    new_key: Option<redis_view::NewKey>,
     obj_group_renaming: Option<(String, Entity<InputState>, Subscription)>,
     /// "Search for connection…" on the welcome list.
     conn_search: Entity<InputState>,
@@ -440,6 +459,7 @@ impl TuskApp {
             bottom_drag: None,
             row_panel: Default::default(),
             ai: Default::default(),
+            conn_picker: None,
             preview: None,
             processes: None,
             db_search: None,
@@ -470,6 +490,12 @@ impl TuskApp {
             conn_pick: Default::default(),
             obj_groups: Vec::new(),
             obj_groups_collapsed: Default::default(),
+            redis_open: Default::default(),
+            redis_pattern: String::new(),
+            redis_busy: false,
+            key_expiry: Default::default(),
+            ttl_edit: None,
+            new_key: None,
             obj_group_renaming: None,
             conn_search,
             groups: db::load_groups(),
@@ -579,7 +605,6 @@ impl TuskApp {
                 None => c.endpoint(),
             })
             .unwrap_or_default();
-        let saved = self.form.saved.clone();
         let active = self.active_name.clone();
         // the connection's status color tints its toolbar pill.
         let status: gpui::Hsla = self
@@ -611,47 +636,28 @@ impl TuskApp {
                             .size(px(11.))
                             .text_color(muted),
                     ),
-            )
-            .dropdown_menu_with_anchor(gpui_kit::Anchor::TopRight, move |menu, _, _| {
-                let mut menu = menu;
-                for (ix, conn) in saved.iter().enumerate() {
-                    menu = menu.item(
-                        PopupMenuItem::new(conn.name.clone())
-                            .checked(conn.name == active)
-                            .on_click(move |_, window, cx| {
-                                let view = cx.global::<TuskHandle>().0.clone();
-                                view.update(cx, |this, cx| {
-                                    this.switch_connection_guarded(ix, window, cx)
-                                });
-                            }),
-                    );
-                }
-                menu.separator()
-                    .item(
-                        PopupMenuItem::new(tr!("menu.file.new_connection")).on_click(
-                            |_, window, cx| {
-                                window.dispatch_action(Box::new(NewConnection), cx);
-                            },
-                        ),
-                    )
-                    .item(
-                        PopupMenuItem::new(tr!("menu.file.backup")).on_click(|_, window, cx| {
-                            window.dispatch_action(Box::new(BackupDatabase), cx);
-                        }),
-                    )
-                    .item(
-                        PopupMenuItem::new(tr!("menu.file.restore")).on_click(|_, window, cx| {
-                            window.dispatch_action(Box::new(RestoreDatabase), cx);
-                        }),
-                    )
-                    .separator()
-                    .item(
-                        PopupMenuItem::new(tr!("menu.connection.disconnect")).on_click(
-                            |_, window, cx| {
-                                window.dispatch_action(Box::new(Disconnect), cx);
-                            },
-                        ),
-                    )
+            );
+        let open = self.conn_picker.clone();
+        let is_open = open.is_some();
+        let pill = Popover::new("title-conn-pop")
+            .anchor(gpui_kit::Anchor::TopRight)
+            .open(is_open)
+            .on_open_change(move |open, window, cx| {
+                let open = *open;
+                let view = cx.global::<TuskHandle>().0.clone();
+                view.update(cx, |app, cx| {
+                    if open {
+                        app.open_conn_picker(window, cx);
+                    } else {
+                        app.conn_picker = None;
+                        cx.notify();
+                    }
+                });
+            })
+            .trigger(pill)
+            .content(move |_, _, _| match &open {
+                Some(p) => p.clone().into_any_element(),
+                None => div().into_any_element(),
             });
 
         TitleBar::new()
@@ -1080,6 +1086,7 @@ impl TuskApp {
             c.set_schema(&schema);
         }
         self.objects_loading = true;
+        self.redis_pattern.clear();
         cx.notify();
         cx.spawn(async move |weak, cx: &mut AsyncApp| {
             let result = db::fetch_objects(&pool, &schema).await;
@@ -1228,6 +1235,9 @@ impl TuskApp {
         }));
         self.activate_tab(self.tabs.len() - 1, cx);
         self.pending_table = Some(table.clone());
+        if self.is_redis() {
+            self.fetch_key_ttl(table.schema.clone(), table.name.clone(), cx);
+        }
         cx.notify();
         // Initial metadata + count + first window off the UI thread.
         grid::reload(&state, cx);
@@ -1363,6 +1373,10 @@ impl TuskApp {
             return;
         };
         let state = g.state.clone();
+        let (schema, key) = (g.table.schema.clone(), g.table.name.clone());
+        if self.is_redis() {
+            self.fetch_key_ttl(schema, key, cx);
+        }
         // Pending edits survive a refresh (keyed by ctid).
         grid::reload(&state, cx);
     }
@@ -3211,6 +3225,7 @@ impl TuskApp {
             .as_ref()
             .filter(|r| r.kind == kind && r.name == name);
         let icon = kind.icon();
+        let tag = self.objects.tags.get(name).cloned();
         let name = name.to_string();
         let row_id = format!("obj-row-{}-{}", kind.label(), name);
         let label: AnyElement = match editing {
@@ -3236,6 +3251,7 @@ impl TuskApp {
                     muted
                 })
                 .when(dropping, |this| this.line_through())
+                .when(tag.is_some(), |this| this.flex_1().min_w_0().truncate())
                 .child(renamed.clone().unwrap_or_else(|| name.clone()))
                 .into_any_element(),
         };
@@ -3261,6 +3277,7 @@ impl TuskApp {
             .hover(|this| this.bg(muted.opacity(0.08)))
             .child(icon)
             .child(label)
+            .children(tag.map(|t| Self::key_type_badge(&t)))
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.sidebar_focus.focus(window, cx);
                 this.on_pick_object(kind_c.clone(), name_c.clone(), window, cx);
@@ -3285,6 +3302,12 @@ impl TuskApp {
         let background = cx.theme().background;
         let filter_text = self.filter.read(cx).value().to_string();
         let filter_lower = filter_text.to_lowercase();
+        let redis = db::engine() == crate::engine::Engine::Redis;
+        let panel_title = if redis && self.sidebar_panel == SidebarPanel::Tables {
+            tr!("sidebar.keys")
+        } else {
+            self.sidebar_panel.title()
+        };
 
         // The active panel's objects (views panel also lists matviews).
         let mut items: Vec<(TableKind, &String)> = Vec::new();
@@ -3317,10 +3340,7 @@ impl TuskApp {
         let empty_msg = if self.objects_loading {
             Some(tr!("sidebar.loading"))
         } else if matching.is_empty() {
-            Some(tr!(
-                "sidebar.empty",
-                kind = self.sidebar_panel.title().to_lowercase()
-            ))
+            Some(tr!("sidebar.empty", kind = panel_title.to_lowercase()))
         } else {
             None
         };
@@ -3369,9 +3389,22 @@ impl TuskApp {
                 }
             }
         }
-        for (i, (kind, name)) in matching.iter().enumerate() {
-            if !grouped[i] {
-                list = list.child(self.object_row(kind.clone(), name, cx));
+        if redis && self.sidebar_panel == SidebarPanel::Tables {
+            let keys: Vec<&String> = matching
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| !grouped[*i])
+                .map(|(_, (_, n))| *n)
+                .collect();
+            let mut rows = Vec::new();
+            self.redis_tree("", &keys, 0, !filter_lower.is_empty(), &mut rows, cx);
+            rows.extend(self.redis_list_footer(&filter_text, cx));
+            list = list.children(rows);
+        } else {
+            for (i, (kind, name)) in matching.iter().enumerate() {
+                if !grouped[i] {
+                    list = list.child(self.object_row(kind.clone(), name, cx));
+                }
             }
         }
         // Tables being designed: a green pending row until ⌘S creates them.
@@ -3429,6 +3462,11 @@ impl TuskApp {
                                 .font_family(crate::settings::ui_font()),
                         ),
                     )
+                    // New Key stays reachable while filtering (a folder's
+                    // "New Key Here…" opens its popover).
+                    .when(redis && self.sidebar_panel == SidebarPanel::Tables, |d| {
+                        d.child(self.sidebar_new_button(cx))
+                    })
                     .child(
                         div()
                             .id("sidebar-filter-close")
@@ -3462,8 +3500,12 @@ impl TuskApp {
                             .text_color(muted)
                             .child(tr!(
                                 "sidebar.header",
-                                title = self.sidebar_panel.title().to_uppercase(),
-                                count = matching.len()
+                                title = panel_title.to_uppercase(),
+                                count = if redis && self.sidebar_panel == SidebarPanel::Tables {
+                                    self.redis_count_label(matching.len())
+                                } else {
+                                    matching.len().to_string()
+                                }
                             )),
                     )
                     .child(self.sidebar_new_button(cx))

@@ -110,6 +110,9 @@ settings:
   stripes:
     title: 隔行变色
     description: 每隔一行交替显示底色。
+  redis_page:
+    title: Redis 每页键数
+    description: Redis 侧边栏每次加载的键数（点击“Load more”可继续加载）。
   null_display:
     title: NULL 显示
     description: 表格中 NULL 值的显示文本。
@@ -516,7 +519,10 @@ feature:
   search_database: 在数据库中搜索
   user_management: 用户管理
 
+conn_picker:
+  none: 无匹配项
 sidebar:
+  keys: 键
   loading: 正在加载对象…
   empty: 此模式中没有 %{kind}。
   header: "%{title}（%{count}）"
