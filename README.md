@@ -165,6 +165,14 @@ Home Manager configuration, desktop requirements and package maintenance.
 
 On macOS, Ramen updates itself. It checks for a new version once a day and downloads it in the background. When the update is ready, a **Restart to Update** button appears in the top bar. If you don't click it, the update installs the next time you quit Ramen. You can also check right away with **Ramen ▸ Check for Updates…**. Updates are signed, and Ramen verifies each one before installing it. If you installed with Homebrew, `brew upgrade ramen` works too.
 
+Installed Tusk with Homebrew? Run this once:
+
+```sh
+brew update && brew install reyzai/ramen/ramen
+```
+
+It replaces Tusk with Ramen. A plain `brew upgrade` skips it, because Homebrew asks you to trust a tap again after it moves. From then on `brew upgrade` works as usual.
+
 On Windows and Linux there's no automatic update yet: download the new zip or package from the [Releases page](https://github.com/reyzai/ramen/releases).
 
 For a Nix profile installation, use `nix profile upgrade ramen`; declarative
