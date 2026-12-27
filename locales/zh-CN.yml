@@ -623,6 +623,7 @@ dialog:
   save_changes: 将更改保存到数据库？
   name_taken: 已存在名为“%{name}”的连接，请更换名称。
   fill:
+    uri_secret: "URI 选项以明文保存：请勿填写密码或令牌。"
     file: 请填写名称和数据库文件。
     url_token: 请填写名称和服务器 URL。
     cloudflare_d1: 请填写名称、账户 ID 和数据库 ID。

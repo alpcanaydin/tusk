@@ -627,6 +627,7 @@ dialog:
   save_changes: Save changes to the database?
   name_taken: "A connection named “%{name}” already exists. Pick another name."
   fill:
+    uri_secret: "URI Options are saved in plain text: leave passwords and tokens out."
     file: Fill in the name and the database file.
     url_token: Fill in the name and the server URL.
     cloudflare_d1: Fill in the name, account id and database id.

@@ -725,12 +725,7 @@ pub fn parse_url(url: &str) -> Option<ParsedUrl> {
             .split('&')
             .filter(|p| !p.is_empty())
             // Secrets never reach the saved options.
-            .filter(|p| {
-                let p = p.to_lowercase();
-                !["password=", "aws_session_token"]
-                    .iter()
-                    .any(|s| p.contains(s))
-            })
+            .filter(|p| !holds_secret(p))
             .partition(|p| p.to_lowercase().starts_with("authsource="));
         // As the URI spec has it: authSource, else the URI's database.
         let source = source
@@ -746,6 +741,15 @@ pub fn parse_url(url: &str) -> Option<ParsedUrl> {
         }
     }
     Some(out)
+}
+
+/// Whether MongoDB URI options carry a secret (a key file's password, an AWS
+/// session token). Those are never saved with a connection.
+pub fn holds_secret(uri_options: &str) -> bool {
+    let o = uri_options.to_lowercase();
+    ["password", "aws_session_token"]
+        .iter()
+        .any(|s| o.contains(s))
 }
 
 #[cfg(test)]
@@ -772,6 +776,17 @@ mod tests {
             "ORDER BY (SELECT NULL) OFFSET @P2 ROWS FETCH NEXT @P1 ROWS ONLY"
         );
         assert_eq!(Dialect::MySql.literal("a\\'b"), "'a\\\\''b'");
+    }
+
+    #[test]
+    fn secrets_in_uri_options() {
+        assert!(super::holds_secret(
+            "tls=true&tlsCertificateKeyFilePassword=x"
+        ));
+        assert!(super::holds_secret(
+            "authMechanismProperties=AWS_SESSION_TOKEN:x"
+        ));
+        assert!(!super::holds_secret("replicaSet=rs0&tls=true"));
     }
 
     #[test]
