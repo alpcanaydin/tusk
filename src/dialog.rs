@@ -362,6 +362,11 @@ impl ConnDialog {
             cx.notify();
             return None;
         }
+        if crate::engine::holds_secret(conn.opt("url_options")) {
+            self.form.notice = Some((false, tr!("dialog.fill.uri_secret")));
+            cx.notify();
+            return None;
+        }
         Some((conn, password))
     }
 
