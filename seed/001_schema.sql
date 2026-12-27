@@ -1,5 +1,5 @@
--- Tusk dev seed: schema (001)
--- PG17, db tusk_dev, user tusk
+-- Ramen dev seed: schema (001)
+-- PG17, db ramen_dev, user ramen
 
 CREATE SCHEMA IF NOT EXISTS analytics;
 CREATE SCHEMA IF NOT EXISTS audit;

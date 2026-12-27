@@ -102,7 +102,7 @@ impl RenderOnce for SearchableListItemElement {
             .py_1()
             .px_2()
             .rounded(cx.theme().radius)
-            // Tusk patch: menu / list rows at the 0.875rem label size.
+            // Ramen patch: menu / list rows at the 0.875rem label size.
             .text_sm()
             .text_color(cx.theme().foreground)
             .items_center()
@@ -111,7 +111,7 @@ impl RenderOnce for SearchableListItemElement {
             .list_size(self.size)
             .refine_style(&self.style)
             .when(!self.disabled, |this| {
-                // Tusk patch: pointer cursor on clickable, enabled items.
+                // Ramen patch: pointer cursor on clickable, enabled items.
                 let this = this.cursor_pointer();
                 this.when(!self.selected, |this| {
                     this.hover(|this| this.bg(cx.theme().accent.opacity(0.7)))

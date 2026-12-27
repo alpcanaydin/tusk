@@ -1,16 +1,16 @@
 //! In-app updates through Sparkle (macOS).
 //!
-//! Tusk.app embeds Sparkle.framework (scripts/bundle.sh) and its Info.plist
+//! Ramen.app embeds Sparkle.framework (scripts/bundle.sh) and its Info.plist
 //! points at the appcast published with each GitHub release. Sparkle checks
 //! once a day and downloads new versions in the background; once one is
 //! ready it hands us an "install now" block (`willInstallUpdateOnQuit`),
 //! which the status bar's "Restart to Update" button calls. Ignored, the
-//! update installs when Tusk quits. "Check for Updates…" (menu / palette)
+//! update installs when Ramen quits. "Check for Updates…" (menu / palette)
 //! runs Sparkle's own interactive check with its standard windows.
 //!
 //! The bare `cargo run` binary has no bundle, so updates are off there.
-//! `TUSK_UPDATE_FEED=<url>` overrides the feed (local release testing);
-//! `TUSK_FAKE_UPDATE=<version>` shows the ready state without Sparkle.
+//! `RAMEN_UPDATE_FEED=<url>` overrides the feed (local release testing);
+//! `RAMEN_FAKE_UPDATE=<version>` shows the ready state without Sparkle.
 
 use gpui_kit::*;
 
@@ -25,8 +25,8 @@ impl Global for Updater {}
 
 pub fn init(cx: &mut App) {
     cx.set_global(Updater::default());
-    // `TUSK_FAKE_UPDATE=0.2.0`: pretend an update is ready (UI checks).
-    if let Ok(v) = std::env::var("TUSK_FAKE_UPDATE") {
+    // `RAMEN_FAKE_UPDATE=0.2.0`: pretend an update is ready (UI checks).
+    if let Ok(v) = std::env::var("RAMEN_FAKE_UPDATE") {
         cx.set_global(Updater {
             enabled: true,
             ready: Some(v),
@@ -94,7 +94,7 @@ mod mac {
     define_class!(
         // SAFETY: NSObject has no subclassing requirements; no Drop impl.
         #[unsafe(super(NSObject))]
-        #[name = "TuskUpdaterDelegate"]
+        #[name = "RamenUpdaterDelegate"]
         struct Delegate;
 
         impl Delegate {
@@ -113,7 +113,7 @@ mod mac {
 
             #[unsafe(method_id(feedURLStringForUpdater:))]
             fn feed_url(&self, _updater: &AnyObject) -> Option<Retained<NSString>> {
-                std::env::var("TUSK_UPDATE_FEED").ok().map(|s| NSString::from_str(&s))
+                std::env::var("RAMEN_UPDATE_FEED").ok().map(|s| NSString::from_str(&s))
             }
         }
 
@@ -151,7 +151,7 @@ mod mac {
         };
         let controller = controller?;
         // Local release testing: look for the update right away.
-        if std::env::var_os("TUSK_UPDATE_FEED").is_some() {
+        if std::env::var_os("RAMEN_UPDATE_FEED").is_some() {
             let updater: Retained<AnyObject> = unsafe { msg_send![&*controller, updater] };
             let _: () = unsafe { msg_send![&*updater, checkForUpdatesInBackground] };
         }

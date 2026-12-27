@@ -1,4 +1,4 @@
-//! Keyboard for Tusk's secondary windows (New Connection, Settings, Export,
+//! Keyboard for Ramen's secondary windows (New Connection, Settings, Export,
 //! Backup / Restore): Esc and ⌘W close the window, Return presses its
 //! default button — the way macOS dialogs behave.
 //!
@@ -10,9 +10,9 @@
 
 use gpui_kit::*;
 
-gpui_kit::actions!(tusk_dialog, [DialogCancel, DialogConfirm]);
+gpui_kit::actions!(ramen_dialog, [DialogCancel, DialogConfirm]);
 
-pub const CONTEXT: &str = "TuskDialog";
+pub const CONTEXT: &str = "RamenDialog";
 
 pub fn bind_keys(cx: &mut App) {
     cx.bind_keys([

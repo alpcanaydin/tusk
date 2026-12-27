@@ -1,4 +1,4 @@
-# Tusk 界面文案（简体中文）。key 必须与 en.yml 完全一致，缺失时回退英文。
+# Ramen 界面文案（简体中文）。key 必须与 en.yml 完全一致，缺失时回退英文。
 
 common:
   cancel: 取消
@@ -92,7 +92,7 @@ settings:
     description: 语句被取消前的等待秒数（0 表示永不超时）。仅对新连接生效。
   gpu_device:
     title: 图形设备
-    description: 用于渲染的 GPU。重启 Tusk 后生效。
+    description: 用于渲染的 GPU。重启 Ramen 后生效。
   gpu:
     automatic: 自动
   line_numbers:
@@ -137,14 +137,14 @@ menu:
     window: 窗口
     help: 帮助
   app:
-    about: 关于 Tusk
+    about: 关于 Ramen
     release_notes: 更新内容
     settings: 设置…
     command_palette: 命令面板…
     restart_update: 重启并更新…
     check_updates: 检查更新…
-    hide: 隐藏 Tusk
-    quit: 退出 Tusk
+    hide: 隐藏 Ramen
+    quit: 退出 Ramen
   file:
     new_connection: 新建连接…
     open_connection: 打开连接…
@@ -227,7 +227,7 @@ menu:
     zoom: 缩放
     bring_all: 前置所有窗口
   help:
-    github: Tusk 在 GitHub
+    github: Ramen 在 GitHub
     report: 报告问题…
 
 palette:
@@ -254,7 +254,7 @@ palette:
   app:
     settings: "应用：设置"
     check_updates: "应用：检查更新…"
-    about: "应用：关于 Tusk"
+    about: "应用：关于 Ramen"
     release_notes: "应用：更新内容"
     hide: "应用：隐藏"
     quit: "应用：退出"
@@ -371,11 +371,11 @@ titlebar:
   no_connection: 无连接
   restart_update: 重启并更新
   update_install: 安装更新并重新启动
-  update_ready: "Tusk %{version} 已就绪：安装并重新启动"
+  update_ready: "Ramen %{version} 已就绪：安装并重新启动"
   endpoint_ssh: "%{endpoint}（经 ssh %{host}）"
 
 welcome:
-  title: 欢迎回到 Tusk
+  title: 欢迎回到 Ramen
   subtitle: 优雅而强大的数据库工具
   get_started: 快速入门
   recent_connections: 最近连接
@@ -386,7 +386,7 @@ welcome:
 # 更新后首次启动的「新增功能」卡片（whats_new.rs）。版本号与发布链接保持原样。
 whats_new:
   label: 新增功能
-  updated: Tusk 已更新到 %{version}
+  updated: Ramen 已更新到 %{version}
   summary: 看看这个版本改了什么。
   release_notes: 查看更新说明
 
@@ -491,7 +491,7 @@ toast:
   ddl_failed: DDL 加载失败：%{error}
 
 compose:
-  no_supported: 没有 Tusk 支持的数据库服务
+  no_supported: 没有 Ramen 支持的数据库服务
   nothing_to_import: 无可导入内容 — %{services}
   detail: "Docker Compose：%{detail}"
   no_file: 在 %{path} 中未找到 compose.yaml / docker-compose.yml
@@ -891,7 +891,7 @@ tools:
 panels:
   console: 控制台
   history: 历史
-  console_empty: Tusk 发送的每条语句都会显示在这里。
+  console_empty: Ramen 发送的每条语句都会显示在这里。
   no_problems: 打开的查询中没有问题。
   history_empty: 您在此连接上运行的查询会显示在这里。
   history_none: 没有匹配的查询。
@@ -962,7 +962,7 @@ backup:
   title_restore: 还原数据库
   tool_not_found: 在 %{dir} 中未找到 %{tool}
   tool_exited: "%{tool} 退出，状态码 %{status}"
-  psql_missing: 未找到 psql；请安装 PostgreSQL 客户端工具或设置 TUSK_PG_BIN
+  psql_missing: 未找到 psql；请安装 PostgreSQL 客户端工具或设置 RAMEN_PG_BIN
   token_conn: 连接名称
   token_db: 数据库名称
 

@@ -7,8 +7,8 @@
 #   scripts/setup-release.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
-REPO="${TUSK_REPO:-alpcanaydin/tusk}"
-TAP="${TUSK_TAP:-alpcanaydin/homebrew-tusk}"
+REPO="${RAMEN_REPO:-reyzai/ramen}"
+TAP="${RAMEN_TAP:-reyzai/homebrew-ramen}"
 ENV_NAME=release
 PUBLIC_KEY=$(sed -n 's/.*<key>SUPublicEDKey<\/key><string>\(.*\)<\/string>.*/\1/p' scripts/bundle.sh)
 
@@ -33,7 +33,7 @@ skip_if_set() {
   return 1
 }
 
-printf '%sTusk release setup%s — signing, notarization, updates, Homebrew.\n' "$bold" "$reset"
+printf '%sRamen release setup%s — signing, notarization, updates, Homebrew.\n' "$bold" "$reset"
 printf '%sRepo: %s · Tap: %s · Environment: %s%s\n' "$dim" "$REPO" "$TAP" "$ENV_NAME" "$reset"
 
 # ── 0 ──────────────────────────────────────────────────────────────────────
@@ -93,7 +93,7 @@ if ! skip_if_set NOTARY_KEY_P8 NOTARY_KEY_ID NOTARY_ISSUER_ID; then
 Create an API key that can notarize:
   1. App Store Connect → Users and Access → Integrations → App Store Connect API
      (opening it now). Account Holder or Admin can create keys.
-  2. "Generate API Key" (Team Keys) · Name: Tusk notarization · Access: Developer
+  2. "Generate API Key" (Team Keys) · Name: Ramen notarization · Access: Developer
   3. Download the .p8 — Apple lets you download it only once.
   4. Note the Key ID (in the row) and the Issuer ID (above the table).
 EOF
@@ -138,7 +138,7 @@ fi
 step "5/6  Homebrew tap ($TAP)"
 if ! gh repo view "$TAP" >/dev/null 2>&1; then
   if yes "Create the public repo $TAP for the cask?"; then
-    gh repo create "$TAP" --public --description "Homebrew tap for Tusk" --add-readme >/dev/null
+    gh repo create "$TAP" --public --description "Homebrew tap for Ramen" --add-readme >/dev/null
     ok "created $TAP"
   else
     warn "skipped: the release workflow's Homebrew job will fail until the tap exists"
@@ -150,7 +150,7 @@ if ! skip_if_set HOMEBREW_TAP_TOKEN; then
   cat <<EOF
 Create a fine-grained token that can push to the tap only:
   1. GitHub → Settings → Developer settings → Fine-grained tokens → Generate (opening it now)
-  2. Name: tusk-tap · Expiration: 1 year · Resource owner: ${TAP%%/*}
+  2. Name: ramen-tap · Expiration: 1 year · Resource owner: ${TAP%%/*}
   3. Repository access: Only select repositories → $TAP
   4. Permissions → Repository → Contents: Read and write
 EOF
@@ -180,7 +180,7 @@ ${bold}Cut a release${reset}
   scripts/tag-release.sh 0.1.0        # bump, commit, tag v0.1.0, push
   gh run watch                        # follow the build (~20–30 min with notarization)
 
-The release page gets Tusk-<version>-arm64.dmg and appcast.xml; installed
+The release page gets Ramen-<version>-arm64.dmg and appcast.xml; installed
 copies find the update within a day, and the tap gets the new cask:
-  brew install ${TAP%%/*}/tusk/tusk
+  brew install ${TAP%%/*}/ramen/ramen
 EOF

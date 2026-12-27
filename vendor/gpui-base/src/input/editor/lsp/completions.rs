@@ -141,7 +141,7 @@ impl InputBaseState<EditorMode> {
         let start = range.end;
         let new_offset = self.cursor();
 
-        // Tusk patch: a statement end, or a non-word character that isn't a
+        // Ramen patch: a statement end, or a non-word character that isn't a
         // trigger (space, comma, paren…), ends the word being completed —
         // close the menu instead of leaving it up for the next Return.
         let ends_word = |c: char| !(c.is_alphanumeric() || c == '_');
@@ -156,7 +156,7 @@ impl InputBaseState<EditorMode> {
             return;
         }
 
-        // Tusk patch: the query (and the range an accepted item replaces) is
+        // Ramen patch: the query (and the range an accepted item replaces) is
         // the identifier ending at the cursor, worked out on every keystroke.
         // Upstream kept the first trigger's offset for good (nothing reset it
         // when the menu closed), so a later completion on the line replaced
@@ -379,7 +379,7 @@ impl InputBaseState<EditorMode> {
     }
 }
 
-/// Tusk patch: start of the identifier (letters, digits, `_`) that ends at
+/// Ramen patch: start of the identifier (letters, digits, `_`) that ends at
 /// `offset` — the word a completion replaces. `offset` itself when the
 /// character before it isn't part of one (right after `.` or a space).
 pub fn completion_word_start(text: &Rope, offset: usize) -> usize {

@@ -8,7 +8,7 @@
 //! configuration messages the server reads), so the password never touches
 //! disk — no generated config file.
 //!
-//! Each SQL tab is one document (`file://<cache>/tusk-lsp/sql-N.sql`); the
+//! Each SQL tab is one document (`file://<cache>/ramen-lsp/sql-N.sql`); the
 //! editor's [`CompletionProvider`] syncs the full text and asks for
 //! completions, and `publishDiagnostics` flows back to the editor as
 //! squiggles through the receiver returned by [`LspClient::start`].
@@ -185,11 +185,11 @@ pub struct LspClient {
 /// A server binary from PATH or the usual install locations — a
 /// Finder-launched app doesn't inherit the shell PATH (pnpm/npm/brew).
 fn find_binary(binary: &str) -> Option<PathBuf> {
-    let env = format!("TUSK_{}", if binary == "sqls" { "SQLS" } else { "PGLS" });
-    if let Ok(p) = std::env::var(env) {
+    let env = if binary == "sqls" { "SQLS" } else { "PGLS" };
+    if let Some(p) = crate::legacy::env(env) {
         return Some(PathBuf::from(p));
     }
-    // Shipped inside Tusk.app first (scripts/bundle-*.sh), then the
+    // Shipped inside Ramen.app first (scripts/bundle-*.sh), then the
     // dev cache next to the binary, then a user install.
     let mut dirs: Vec<PathBuf> = Vec::new();
     if let Ok(exe) = std::env::current_exe()
@@ -238,15 +238,15 @@ impl LspClient {
         let name = spec.binary;
         let bin = find_binary(name).ok_or_else(|| {
             let env = if name == "sqls" {
-                "TUSK_SQLS"
+                "RAMEN_SQLS"
             } else {
-                "TUSK_PGLS"
+                "RAMEN_PGLS"
             };
             anyhow!("{name} not found; install it on PATH or set {env}")
         })?;
         let root = dirs::cache_dir()
             .unwrap_or_else(std::env::temp_dir)
-            .join("tusk-lsp");
+            .join("ramen-lsp");
         std::fs::create_dir_all(&root)?;
 
         let _rt = crate::db::runtime().enter();
@@ -676,7 +676,7 @@ mod tests {
             return;
         }
         // SAFETY: tests touching this variable don't run concurrently.
-        unsafe { std::env::set_var("TUSK_SQLS", bin) };
+        unsafe { std::env::set_var("RAMEN_SQLS", bin) };
         let rt = crate::db::runtime();
         for (engine, port, user, db, pass, text, want) in [
             (
@@ -684,7 +684,7 @@ mod tests {
                 33306,
                 "root",
                 "shop",
-                "tusk",
+                "ramen",
                 "SELECT * FROM cu",
                 "customers",
             ),
@@ -693,7 +693,7 @@ mod tests {
                 33307,
                 "root",
                 "shop",
-                "tusk",
+                "ramen",
                 "SELECT * FROM cu",
                 "customers",
             ),
@@ -702,16 +702,16 @@ mod tests {
                 31433,
                 "sa",
                 "master",
-                "Tusk_pass123",
-                "SELECT * FROM tusk_ls",
-                "tusk_lsp_probe",
+                "Ramen_pass123",
+                "SELECT * FROM ramen_ls",
+                "ramen_lsp_probe",
             ),
             (
                 E::ClickHouse,
                 38123,
                 "default",
                 "shop",
-                "tusk",
+                "ramen",
                 "SELECT * FROM cu",
                 "customers",
             ),
@@ -749,7 +749,7 @@ mod tests {
                     ))
                     .unwrap();
                 rt.block_on(d.driver().exec(
-                    "IF OBJECT_ID('dbo.tusk_lsp_probe') IS NULL CREATE TABLE dbo.tusk_lsp_probe (id INT PRIMARY KEY)".into(),
+                    "IF OBJECT_ID('dbo.ramen_lsp_probe') IS NULL CREATE TABLE dbo.ramen_lsp_probe (id INT PRIMARY KEY)".into(),
                 ))
                 .unwrap();
             }

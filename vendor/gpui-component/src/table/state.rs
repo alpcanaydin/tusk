@@ -243,10 +243,10 @@ pub struct TableState<D: TableDelegate> {
     right_clicked_cell: Option<(usize, usize)>,
     selected_col: Option<usize>,
     selected_cell: Option<(usize, usize)>,
-    /// Tusk patch: the fixed corner of a rectangular cell range; the other
+    /// Ramen patch: the fixed corner of a rectangular cell range; the other
     /// corner is `selected_cell`. `None` (or equal to it) = a single cell.
     range_anchor: Option<(usize, usize)>,
-    /// Tusk patch: a left-button press on a cell, so moving over other
+    /// Ramen patch: a left-button press on a cell, so moving over other
     /// cells with the button held extends the range from it.
     drag_select_from: Option<(usize, usize)>,
     /// Set once that drag reached another cell (its closing click keeps the range).
@@ -582,7 +582,7 @@ where
         cx.notify();
     }
 
-    /// Tusk patch: the selected rectangle of cells as
+    /// Ramen patch: the selected rectangle of cells as
     /// `((top, left), (bottom, right))`, inclusive. `None` unless more than
     /// one cell is selected (a single cell is [`Self::selected_cell`]).
     pub fn selected_range(&self) -> Option<((usize, usize), (usize, usize))> {
@@ -600,7 +600,7 @@ where
             })
     }
 
-    /// Tusk patch: move the selection's moving corner to `(row, col)`,
+    /// Ramen patch: move the selection's moving corner to `(row, col)`,
     /// keeping (or starting) the anchor at the current cell: Shift+click,
     /// Shift+arrows and dragging over cells.
     pub fn extend_selection_to(&mut self, row_ix: usize, col_ix: usize, cx: &mut Context<Self>) {
@@ -619,7 +619,7 @@ where
         cx.notify();
     }
 
-    /// Tusk patch: select every loaded cell (⌘A).
+    /// Ramen patch: select every loaded cell (⌘A).
     pub fn select_all_cells(&mut self, cx: &mut Context<Self>) {
         let rows = self.delegate.rows_count(cx);
         let cols = self.delegate.columns_count(cx);
@@ -849,7 +849,7 @@ where
         count.saturating_sub(1).max(1)
     }
 
-    /// Tusk patch: header rows can be taller than body rows (two-line
+    /// Ramen patch: header rows can be taller than body rows (two-line
     /// headers showing column comments); the delegate decides.
     fn head_row_height(&self, cx: &App) -> Pixels {
         self.delegate
@@ -882,7 +882,7 @@ where
         }
 
         cx.stop_propagation();
-        // Tusk patch: a right-click selects the cell first (as Finder and
+        // Ramen patch: a right-click selects the cell first (as Finder and
         // TablePlus do), so the menu's row actions visibly target the
         // clicked row. No scrolling: the cell is already under the pointer.
         if !(self.selection_mode.is_cell() && self.selected_cell == Some((row_ix, col_ix)))
@@ -918,7 +918,7 @@ where
     }
 
     fn on_col_head_click(&mut self, col_ix: usize, window: &mut Window, cx: &mut Context<Self>) {
-        // Tusk patch: without column selection, clicking a
+        // Ramen patch: without column selection, clicking a
         // header sorts by it (Asc → Desc → off).
         if !self.col_selectable {
             self.perform_sort(col_ix, window, cx);
@@ -951,7 +951,7 @@ where
         cx.stop_propagation();
         self.drag_select_from = None;
 
-        // Tusk patch: Shift+click extends a cell range from the current cell.
+        // Ramen patch: Shift+click extends a cell range from the current cell.
         if e.modifiers().shift && self.selection_mode.is_cell() && self.selected_cell.is_some() {
             self.extend_selection_to(row_ix, col_ix, cx);
             return;
@@ -989,7 +989,7 @@ where
     }
 
     pub(super) fn action_cancel(&mut self, _: &Cancel, _: &mut Window, cx: &mut Context<Self>) {
-        // Tusk patch: Esc first collapses a range to its moving cell.
+        // Ramen patch: Esc first collapses a range to its moving cell.
         if self.selected_range().is_some() {
             self.range_anchor = None;
             cx.notify();
@@ -1344,7 +1344,7 @@ where
 
         let sort = sort.unwrap();
         let sort = match sort {
-            // Tusk patch: order, ascending first.
+            // Ramen patch: order, ascending first.
             ColumnSort::Default => ColumnSort::Ascending,
             ColumnSort::Ascending => ColumnSort::Descending,
             ColumnSort::Descending => ColumnSort::Default,
@@ -1497,7 +1497,7 @@ where
         div()
             .w(col_width)
             .h_full()
-            // Tusk patch: vertical column rules / spreadsheets.
+            // Ramen patch: vertical column rules / spreadsheets.
             .border_r_1()
             .border_color(cx.theme().table_row_border)
             .flex_shrink_0()
@@ -1729,7 +1729,7 @@ where
             return None;
         };
 
-        // Tusk patch: only the sorted column shows an indicator (as on macOS);
+        // Ramen patch: only the sorted column shows an indicator (as on macOS);
         // clicking any header sorts it.
         let (icon, is_on) = match sort {
             ColumnSort::Ascending => (IconName::SortAscending, true),
@@ -1749,7 +1749,7 @@ where
                 .hover(|this| this.bg(cx.theme().tokens.secondary).opacity(7.))
                 .active(|this| this.bg(cx.theme().tokens.secondary_active).opacity(1.))
                 .on_click(cx.listener(move |table, _, window, cx| {
-                    // Tusk patch: the header click sorts too; don't sort twice.
+                    // Ramen patch: the header click sorts too; don't sort twice.
                     cx.stop_propagation();
                     table.perform_sort(col_ix, window, cx)
                 }))
@@ -1932,7 +1932,7 @@ where
             self.calculate_visible_leaf_col_range(left_columns_count);
 
         let layout_len = self.header_layout.len();
-        // Tusk patch: two-line headers (column comments) are taller.
+        // Ramen patch: two-line headers (column comments) are taller.
         let head_row_height = self.head_row_height(cx);
 
         // Reset fixed head columns bounds, if no fixed columns are present
@@ -2168,7 +2168,7 @@ where
                 .when(is_stripe_row, |this| this.bg(cx.theme().tokens.table_even))
                 .refine_style(&style)
                 .hover(|this| {
-                    // Tusk patch: keep the selected cell's row tint under the mouse.
+                    // Ramen patch: keep the selected cell's row tint under the mouse.
                     let cell_row = self.selection_mode.is_cell()
                         && self.selected_cell.is_some_and(|(r, _)| r == row_ix);
                     if is_selected
@@ -2210,10 +2210,10 @@ where
                                                     .child(self.measure_render_td(
                                                         row_ix, col_ix, window, cx,
                                                     ))
-                                                    // Tusk patch: frame on the selected cell.
+                                                    // Ramen patch: frame on the selected cell.
                                                     .when(is_cell_selected, |this| {
                                                         this.child(
-                                                            // Tusk patch: selection-colored frame with round handles
+                                                            // Ramen patch: selection-colored frame with round handles
                                                             // on the top-left and bottom-right corners, round, over the edge.
                                                             div()
                                                                 .absolute()
@@ -2256,7 +2256,7 @@ where
                                                             )
                                                         },
                                                     )
-                                                    // Tusk patch: cells inside a selected range get a tint.
+                                                    // Ramen patch: cells inside a selected range get a tint.
                                                     .when(in_range, |this| {
                                                         this.child(
                                                             div()
@@ -2376,10 +2376,10 @@ where
                                                         .child(table.measure_render_td(
                                                             row_ix, col_ix, window, cx,
                                                         ))
-                                                        // Tusk patch: frame on the selected cell.
+                                                        // Ramen patch: frame on the selected cell.
                                                         .when(is_cell_selected, |this| {
                                                             this.child(
-                                                                // Tusk patch: selection-colored frame with round handles
+                                                                // Ramen patch: selection-colored frame with round handles
                                                                 // on the top-left and bottom-right corners, round, over the edge.
                                                                 div()
                                                                     .absolute()
@@ -2423,7 +2423,7 @@ where
                                                                 )
                                                             },
                                                         )
-                                                        // Tusk patch: cells inside a selected range get a tint.
+                                                        // Ramen patch: cells inside a selected range get a tint.
                                                     .when(in_range, |this| {
                                                         this.child(
                                                             div()
@@ -2486,7 +2486,7 @@ where
                         )
                         .child(self.delegate.render_last_empty_col(window, cx)),
                 )
-                // Tusk patch: the selected cell's whole row is tinted
+                // Ramen patch: the selected cell's whole row is tinted
                 // with the accent; the cell itself gets the red frame above.
                 .when(
                     self.selection_mode.is_cell()
@@ -2505,7 +2505,7 @@ where
                     };
                     this.bg(bg)
                 })
-                // Tusk patch: pending-change tint wins over stripes/selection.
+                // Ramen patch: pending-change tint wins over stripes/selection.
                 .when_some(tint, |this, c| this.bg(c))
                 // Row right click row style
                 .when(self.right_clicked_row == Some(row_ix), |this| {
@@ -2534,7 +2534,7 @@ where
             // Render fake rows to fill the rest table space
             self.delegate
                 .render_tr(row_ix, window, cx)
-                // Tusk patch: double-click an empty row → delegate hook.
+                // Ramen patch: double-click an empty row → delegate hook.
                 .on_click(cx.listener(|this, e: &ClickEvent, window, cx| {
                     if e.click_count() == 2
                         && let Some(row) = this.delegate_mut().filler_double_clicked(window, cx)
@@ -2562,7 +2562,7 @@ where
                     )
                 })
                 .children((0..columns_count).map(|col_ix| {
-                    // Tusk patch: full row height, or the cell's column rule
+                    // Ramen patch: full row height, or the cell's column rule
                     // only spans its padding and reads as a dashed line.
                     h_flex()
                         .h_full()
@@ -2585,7 +2585,7 @@ where
 
         let remaining_height = total_height - actual_height;
         if remaining_height > px(0.) {
-            // Tusk patch: one row past the bottom edge (clipped), so the
+            // Ramen patch: one row past the bottom edge (clipped), so the
             // fill has no bare band and every row keeps the same height.
             extra_rows_needed = (remaining_height / row_height).ceil() as usize;
         }

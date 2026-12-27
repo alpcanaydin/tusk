@@ -1,7 +1,7 @@
-// Generate one MP3 per scene with ElevenLabs (key from ~/.config/tusk-promo.env).
+// Generate one MP3 per scene with ElevenLabs (key from ~/.config/ramen-promo.env).
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
-const env = Object.fromEntries(readFileSync(`${homedir()}/.config/tusk-promo.env`, "utf8")
+const env = Object.fromEntries(readFileSync(`${homedir()}/.config/ramen-promo.env`, "utf8")
   .split("\n").filter((l) => l.includes("=")).map((l) => [l.slice(0, l.indexOf("=")).trim(), l.slice(l.indexOf("=") + 1).trim()]));
 const key = env.ELEVENLABS_API_KEY ?? env.ELEVANLAB_API_KEY;
 const voiceId = "l7kNoIfnJKPg7779LI2t"; // Eddie - Natural and Helpful (official replacement for expiring Eric)

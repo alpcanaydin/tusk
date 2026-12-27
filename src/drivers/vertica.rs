@@ -44,7 +44,7 @@ pub async fn connect(
         .user(&conn.user)
         .password(password)
         .dbname(&conn.database)
-        .application_name("Tusk")
+        .application_name("Ramen")
         .connect_timeout(std::time::Duration::from_secs(10));
     let ssl = conn.ssl;
     let client = db::run_db(async move {

@@ -1,4 +1,4 @@
-# Tusk interface strings. "en" is the default and the fallback locale.
+# Ramen interface strings. "en" is the default and the fallback locale.
 # Keys must stay identical to zh-CN.yml; i18n's tests enforce this (and the
 # %{} placeholders per key) in CI.
 
@@ -94,7 +94,7 @@ settings:
     description: Seconds before a statement is cancelled (0 = never). New connections.
   gpu_device:
     title: Graphics Device
-    description: GPU used for rendering. Restart Tusk to apply.
+    description: GPU used for rendering. Restart Ramen to apply.
   gpu:
     automatic: Automatic
   line_numbers:
@@ -139,14 +139,14 @@ menu:
     window: Window
     help: Help
   app:
-    about: About Tusk
+    about: About Ramen
     release_notes: Release Notes
     settings: Settings…
     command_palette: Command Palette…
     restart_update: Restart to Update…
     check_updates: Check for Updates…
-    hide: Hide Tusk
-    quit: Quit Tusk
+    hide: Hide Ramen
+    quit: Quit Ramen
   file:
     new_connection: New Connection…
     open_connection: Open Connection…
@@ -229,7 +229,7 @@ menu:
     zoom: Zoom
     bring_all: Bring All to Front
   help:
-    github: Tusk on GitHub
+    github: Ramen on GitHub
     report: Report an Issue…
 
 palette:
@@ -256,7 +256,7 @@ palette:
   app:
     settings: "app: settings"
     check_updates: "app: check for updates…"
-    about: "app: about tusk"
+    about: "app: about ramen"
     release_notes: "app: release notes"
     hide: "app: hide"
     quit: "app: quit"
@@ -373,12 +373,12 @@ titlebar:
   no_connection: No connection
   restart_update: Restart to Update
   update_install: Install the update and relaunch
-  update_ready: "Tusk %{version} is ready: install and relaunch"
+  update_ready: "Ramen %{version} is ready: install and relaunch"
   endpoint_ssh: "%{endpoint} via ssh %{host}"
 
 welcome:
-  title: Welcome back to Tusk
-  subtitle: The gentle giant for your databases
+  title: Welcome back to Ramen
+  subtitle: Comfort food for your databases
   get_started: Get Started
   recent_connections: Recent Connections
   migrate: Migrate from TablePlus…
@@ -389,7 +389,7 @@ welcome:
 # version number and the release URL stay raw.
 whats_new:
   label: WHAT'S NEW
-  updated: Updated to Tusk %{version}
+  updated: Updated to Ramen %{version}
   summary: See what changed in this release.
   release_notes: View Release Notes
 
@@ -494,7 +494,7 @@ toast:
   ddl_failed: "DDL: %{error}"
 
 compose:
-  no_supported: no database services Tusk supports
+  no_supported: no database services Ramen supports
   nothing_to_import: "nothing to import — %{services}"
   detail: "Docker Compose: %{detail}"
   no_file: no compose.yaml / docker-compose.yml in %{path}
@@ -895,7 +895,7 @@ tools:
 panels:
   console: Console
   history: History
-  console_empty: Every statement Tusk sends shows up here.
+  console_empty: Every statement Ramen sends shows up here.
   no_problems: No problems in the open queries.
   history_empty: Queries you run on this connection appear here.
   history_none: No matching queries.
@@ -967,7 +967,7 @@ backup:
   title_restore: Restore database
   tool_not_found: "%{tool} not found in %{dir}"
   tool_exited: "%{tool} exited with %{status}"
-  psql_missing: psql not found; install PostgreSQL client tools or set TUSK_PG_BIN
+  psql_missing: psql not found; install PostgreSQL client tools or set RAMEN_PG_BIN
   token_conn: Connection name
   token_db: Database name
 

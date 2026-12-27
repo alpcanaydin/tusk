@@ -1,4 +1,4 @@
-//! "Updated to Tusk vX.Y.Z": the first launch after an update (Sparkle,
+//! "Updated to Ramen vX.Y.Z": the first launch after an update (Sparkle,
 //! Homebrew or a manual install) shows a toast linking to that version's
 //! GitHub release notes. The last version seen is kept in `last_version`
 //! in the data folder; a fresh install only records it, a downgrade or an
@@ -17,7 +17,7 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Release tags are `v<version>` (scripts/tag-release.sh, appcast.sh).
 pub fn release_notes_url(version: &str) -> String {
-    format!("https://github.com/alpcanaydin/tusk/releases/tag/v{version}")
+    format!("https://github.com/reyzai/ramen/releases/tag/v{version}")
 }
 
 /// Open this version's release notes (menu / palette).
@@ -143,7 +143,7 @@ mod tests {
     fn release_notes_link_uses_the_tag() {
         assert_eq!(
             release_notes_url("0.1.1"),
-            "https://github.com/alpcanaydin/tusk/releases/tag/v0.1.1"
+            "https://github.com/reyzai/ramen/releases/tag/v0.1.1"
         );
     }
 }

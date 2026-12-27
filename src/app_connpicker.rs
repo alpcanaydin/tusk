@@ -101,7 +101,7 @@ impl ConnPicker {
     }
 
     fn close(cx: &mut App) {
-        let view = cx.global::<TuskHandle>().0.clone();
+        let view = cx.global::<RamenHandle>().0.clone();
         view.update(cx, |app, cx| {
             app.conn_picker = None;
             cx.notify();
@@ -114,7 +114,7 @@ impl ConnPicker {
             return;
         };
         let ix = self.rows[m].ix;
-        let view = cx.global::<TuskHandle>().0.clone();
+        let view = cx.global::<RamenHandle>().0.clone();
         view.update(cx, |app, cx| {
             app.conn_picker = None;
             app.switch_connection_guarded(ix, window, cx);
@@ -250,7 +250,7 @@ impl Render for ConnPicker {
     }
 }
 
-impl TuskApp {
+impl RamenApp {
     /// Open the connection switcher and focus its search box.
     pub(super) fn open_conn_picker(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let saved = self.form.saved.clone();

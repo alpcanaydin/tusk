@@ -47,8 +47,8 @@ jobs:
 
       - name: Bundle contents
         run: |
-          app=target/release/bundle/Tusk.app
-          test -x "$app/Contents/MacOS/Tusk"
+          app=target/release/bundle/Ramen.app
+          test -x "$app/Contents/MacOS/Ramen"
           test -d "$app/Contents/Frameworks/Sparkle.framework"
           test -x "$app/Contents/Resources/pgtools/bin/pg_dump"
           test -x "$app/Contents/Resources/bin/postgres-language-server"

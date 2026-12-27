@@ -195,7 +195,7 @@ impl RenderOnce for Radio {
 
         self.base
             .id(self.id.clone())
-            // Tusk patch: pointer cursor on clickable, enabled items.
+            // Ramen patch: pointer cursor on clickable, enabled items.
             .when(!self.disabled, |this| this.cursor_pointer())
             .checked(self.checked)
             .disabled(self.disabled)
@@ -220,7 +220,7 @@ impl RenderOnce for Radio {
             })
             .map(|this| match self.size {
                 Size::XSmall => this.text_xs(),
-                // Tusk patch: editor-style label scale (0.875rem default).
+                // Ramen patch: editor-style label scale (0.875rem default).
                 Size::Small | Size::Medium => this.text_sm(),
                 Size::Large => this.text_base(),
                 _ => this,

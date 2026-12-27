@@ -8,7 +8,7 @@ use gpui_kit::component::menu::PopupMenu;
 
 use super::*;
 
-impl TuskApp {
+impl RamenApp {
     /// Unsaved edits anywhere in this window: sidebar drops / renames plus
     /// every tab's grid, structure and result changes.
     fn pending_total(&self, cx: &App) -> usize {
@@ -79,7 +79,7 @@ impl TuskApp {
             if !answer.await {
                 return;
             }
-            let _ = weak.update_in(cx, |this: &mut TuskApp, window, cx| {
+            let _ = weak.update_in(cx, |this: &mut RamenApp, window, cx| {
                 Self::run_disconnect(this, window, cx);
             });
         })
@@ -121,7 +121,7 @@ impl TuskApp {
             if !answer.await {
                 return;
             }
-            let _ = weak.update_in(cx, |this: &mut TuskApp, window, cx| {
+            let _ = weak.update_in(cx, |this: &mut RamenApp, window, cx| {
                 // The list may have changed while the prompt was up.
                 if let Some(ix) = this.form.saved.iter().position(|c| c.name == name) {
                     this.switch_connection(ix, window, cx);
@@ -309,7 +309,7 @@ impl TuskApp {
                 )
                 .item(
                     PopupMenuItem::new(tr!("conn.manage_dots")).on_click(|_, _, cx| {
-                        let view = cx.global::<TuskHandle>().0.clone();
+                        let view = cx.global::<RamenHandle>().0.clone();
                         view.update(cx, |this, cx| this.toggle_conn_manager(cx));
                     }),
                 )
@@ -317,7 +317,7 @@ impl TuskApp {
                 .item(crate::theme::danger_item(
                     tr!("conn.delete_group"),
                     move |_, _, cx| {
-                        let view = cx.global::<TuskHandle>().0.clone();
+                        let view = cx.global::<RamenHandle>().0.clone();
                         view.update(cx, |this, cx| this.delete_group(d.clone(), cx));
                     },
                 ))

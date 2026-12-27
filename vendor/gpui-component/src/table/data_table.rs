@@ -14,7 +14,7 @@ use gpui_base::TestSupportExt as _;
 
 const CONTEXT: &'static str = "DataTable";
 
-// Tusk patch: rectangular cell ranges (Shift+arrows, ⌘A).
+// Ramen patch: rectangular cell ranges (Shift+arrows, ⌘A).
 gpui::actions!(
     table,
     [

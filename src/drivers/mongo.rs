@@ -171,7 +171,7 @@ pub async fn connect(
             c.source = Some("admin".into());
             opts.credential = Some(c);
         }
-        opts.app_name = Some("Tusk".into());
+        opts.app_name = Some("Ramen".into());
         opts.connect_timeout = Some(std::time::Duration::from_secs(10));
         opts.server_selection_timeout = Some(std::time::Duration::from_secs(10));
         let client = Client::with_options(opts).map_err(err)?;
@@ -1619,7 +1619,7 @@ mod tests {
         if !live::reachable(37017) {
             return;
         }
-        let c = live::conn(Engine::MongoDb, 37017, "", "tusk_scratch");
+        let c = live::conn(Engine::MongoDb, 37017, "", "ramen_scratch");
         let rt = crate::db::runtime();
         let db = rt
             .block_on(crate::drivers::connect(
@@ -1639,16 +1639,16 @@ mod tests {
         assert!(
             rt.block_on(d.schemas())
                 .unwrap()
-                .contains(&"tusk_scratch".to_string())
+                .contains(&"ramen_scratch".to_string())
         );
         assert_eq!(
-            rt.block_on(d.objects("tusk_scratch".into()))
+            rt.block_on(d.objects("ramen_scratch".into()))
                 .unwrap()
                 .tables,
             ["people"]
         );
         let cols = rt
-            .block_on(d.columns("tusk_scratch".into(), "people".into()))
+            .block_on(d.columns("ramen_scratch".into(), "people".into()))
             .unwrap();
         let names: Vec<&str> = cols.iter().map(|c| c.name.as_str()).collect();
         assert_eq!(names, ["_id", "email", "age", "tags", "at"]);
@@ -1658,7 +1658,7 @@ mod tests {
             ("int4", "timestamptz")
         );
         let req = |filter, order: Option<&str>| crate::drivers::WindowReq {
-            schema: "tusk_scratch".into(),
+            schema: "ramen_scratch".into(),
             table: "people".into(),
             filter,
             order_by: order.map(str::to_string),
@@ -1687,7 +1687,7 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            rt.block_on(d.count("tusk_scratch".into(), "people".into(), Some(f)))
+            rt.block_on(d.count("ramen_scratch".into(), "people".into(), Some(f)))
                 .unwrap(),
             1
         );
@@ -1697,15 +1697,15 @@ mod tests {
         };
         rt.block_on(d.batch(vec![
             st(
-                r#"UPDATE "tusk_scratch"."people" SET "age" = ?, "tags" = ? WHERE "_id" = ?"#,
+                r#"UPDATE "ramen_scratch"."people" SET "age" = ?, "tags" = ? WHERE "_id" = ?"#,
                 &[Some("26"), Some(r#"["y","z"]"#), Some("2")],
             ),
             st(
-                r#"DELETE FROM "tusk_scratch"."people" WHERE "_id" = ?"#,
+                r#"DELETE FROM "ramen_scratch"."people" WHERE "_id" = ?"#,
                 &[Some("3")],
             ),
             st(
-                r#"INSERT INTO "tusk_scratch"."people" ("_id", "email", "age") VALUES (?, ?, ?)"#,
+                r#"INSERT INTO "ramen_scratch"."people" ("_id", "email", "age") VALUES (?, ?, ?)"#,
                 &[Some("4"), Some("d@x"), Some("50")],
             ),
         ]))
@@ -1725,7 +1725,7 @@ mod tests {
             .unwrap();
         assert_eq!(r[0]["n"], 3);
         let ix = rt
-            .block_on(d.indexes("tusk_scratch".into(), "people".into()))
+            .block_on(d.indexes("ramen_scratch".into(), "people".into()))
             .unwrap();
         assert!(ix[0].primary);
         rt.block_on(d.exec("db.dropDatabase()".into())).unwrap();

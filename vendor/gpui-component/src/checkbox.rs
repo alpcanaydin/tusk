@@ -192,7 +192,7 @@ pub(crate) fn checkbox_check_icon(
     let color = if disabled {
         cx.theme().foreground.opacity(0.5)
     } else {
-        // Tusk patch: foreground check on a neutral fill (editor style).
+        // Ramen patch: foreground check on a neutral fill (editor style).
         cx.theme().foreground
     };
 
@@ -236,7 +236,7 @@ impl RenderOnce for Checkbox {
             .clone();
         let is_focused = focus_handle.is_focused(window);
 
-        // Tusk patch (editor-style checkbox): hairline neutral border,
+        // Ramen patch (editor-style checkbox): hairline neutral border,
         // neutral raised fill when checked — no accent fill.
         let unchecked_border = cx.theme().foreground.opacity(0.22);
         let checked_color = cx.theme().foreground.opacity(0.28);
@@ -264,7 +264,7 @@ impl RenderOnce for Checkbox {
             .when_some(accessibility_label, |this, label| {
                 this.accessibility_label(label)
             })
-            // Tusk patch: pointer cursor on clickable, enabled items.
+            // Ramen patch: pointer cursor on clickable, enabled items.
             .when(!self.disabled, |this| this.cursor_pointer())
             .when_some(on_click, |this, on_click| {
                 this.on_change(move |_, _, window, cx| {
@@ -279,7 +279,7 @@ impl RenderOnce for Checkbox {
             .text_color(cx.theme().foreground)
             .map(|this| match self.size {
                 Size::XSmall => this.text_xs(),
-                // Tusk patch: editor-style label scale (0.875rem default).
+                // Ramen patch: editor-style label scale (0.875rem default).
                 Size::Small | Size::Medium => this.text_sm(),
                 Size::Large => this.text_base(),
                 _ => this,

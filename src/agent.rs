@@ -145,6 +145,8 @@ pub struct SessionSummary {
     pub id: String,
     pub title: String,
     pub updated: Option<String>,
+    /// The folder the chat belongs to.
+    pub cwd: PathBuf,
 }
 
 /// A terminal the agent asked for (`terminal/create`).
@@ -196,22 +198,25 @@ fn s(v: &Value) -> String {
 }
 
 /// Text of a content block (text, or the name / text of a resource).
-/// URI of the database context Tusk sends with every prompt.
-pub(crate) const CONTEXT_URI: &str = "tusk://context";
+/// URI of the database context Ramen sends with every prompt.
+pub(crate) const CONTEXT_URI: &str = "ramen://context";
 
-/// A prompt block carrying Tusk's injected context (not something the user typed).
+/// A prompt block carrying Ramen's injected context (not something the user typed).
 fn is_context_block(b: &Value) -> bool {
     matches!(b["type"].as_str(), Some("resource" | "resource_link"))
-        && (b["resource"]["uri"] == CONTEXT_URI || b["uri"] == CONTEXT_URI)
+        && [&b["resource"]["uri"], &b["uri"]]
+            .iter()
+            .any(|u| **u == CONTEXT_URI || **u == crate::legacy::CONTEXT_URI)
 }
 
 /// The user's own words from a replayed prompt: agents replay the injected
-/// context as text (`tusk://context` plus `<context ref="tusk://context">…
+/// context as text (`ramen://context` plus `<context ref="ramen://context">…
 /// </context>`), which must not show in the user's bubble.
 pub(crate) fn strip_injected_context(text: &str) -> String {
+    let text = &text.replace(crate::legacy::CONTEXT_URI, CONTEXT_URI);
     let open = format!("<context ref=\"{CONTEXT_URI}\">");
     let mut out = String::with_capacity(text.len());
-    let mut rest = text;
+    let mut rest: &str = text;
     while let Some(i) = rest.find(&open) {
         out.push_str(&rest[..i]);
         rest = &rest[i + open.len()..];
@@ -221,7 +226,7 @@ pub(crate) fn strip_injected_context(text: &str) -> String {
         }
     }
     out.push_str(rest);
-    // Replayed chunks can arrive glued together ("…the numbertusk://context"),
+    // Replayed chunks can arrive glued together ("…the numberramen://context"),
     // so the bare URI is also dropped where it ends a line.
     out.lines()
         .map(|l| l.trim_end().strip_suffix(CONTEXT_URI).unwrap_or(l))
@@ -849,32 +854,48 @@ impl AgentThread {
         if !self.supports(&["sessionCapabilities", "list"]) {
             return Task::ready(Vec::new());
         }
-        let cwd = self.cwd.display().to_string();
+        let mut folders = vec![self.cwd.clone()];
+        folders.extend(crate::legacy::chat_folder(&self.cwd));
         cx.background_spawn(async move {
-            let r = conn
-                .request("session/list", json!({ "cwd": cwd }))
-                .await
-                .unwrap_or_default();
-            r["sessions"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .map(|x| SessionSummary {
-                    id: s(&x["sessionId"]),
-                    title: x["title"]
-                        .as_str()
-                        .filter(|t| !t.is_empty())
-                        .map(str::to_string)
-                        .unwrap_or_else(|| tr!("agent.session.untitled")),
-                    updated: x["updatedAt"].as_str().map(str::to_string),
-                })
-                .collect()
+            let mut out: Vec<SessionSummary> = Vec::new();
+            for cwd in folders {
+                let r = conn
+                    .request("session/list", json!({ "cwd": cwd.display().to_string() }))
+                    .await
+                    .unwrap_or_default();
+                for x in r["sessions"].as_array().into_iter().flatten() {
+                    let id = s(&x["sessionId"]);
+                    // An agent that ignores the folder lists the same twice.
+                    if out.iter().any(|o| o.id == id) {
+                        continue;
+                    }
+                    out.push(SessionSummary {
+                        id,
+                        title: x["title"]
+                            .as_str()
+                            .filter(|t| !t.is_empty())
+                            .map(str::to_string)
+                            .unwrap_or_else(|| tr!("agent.session.untitled")),
+                        updated: x["updatedAt"].as_str().map(str::to_string),
+                        cwd: cwd.clone(),
+                    });
+                }
+            }
+            out
         })
     }
 
     /// Reopen an earlier chat: `session/load` replays it; `session/resume`
     /// continues without the history.
-    pub fn open_session(&mut self, id: String, title: String, cx: &mut Context<Self>) {
+    pub fn open_session(
+        &mut self,
+        id: String,
+        title: String,
+        cwd: PathBuf,
+        cx: &mut Context<Self>,
+    ) {
+        // An older version's folder may have moved; the agent wants it there.
+        let _ = std::fs::create_dir_all(&cwd);
         let Some(conn) = self.conn.clone() else {
             return;
         };
@@ -893,7 +914,7 @@ impl AgentThread {
         self.changed(cx);
         let params = json!({
             "sessionId": id,
-            "cwd": self.cwd.display().to_string(),
+            "cwd": cwd.display().to_string(),
             "mcpServers": [self.mcp.clone()]
         });
         let task = cx.spawn(async move |this, cx| {
@@ -980,7 +1001,7 @@ impl AgentThread {
                 }
             }
             "user_message_chunk" => {
-                // A replayed prompt also carries Tusk's context block.
+                // A replayed prompt also carries Ramen's context block.
                 if is_context_block(&u["content"]) {
                     return;
                 }
@@ -1459,18 +1480,18 @@ mod tests {
     #[test]
     fn replayed_prompt_hides_injected_context() {
         assert_eq!(
-            strip_injected_context("Reply with just the numbertusk://context"),
+            strip_injected_context("Reply with just the numberramen://context"),
             "Reply with just the number"
         );
-        let replay = "why is it slow?\ntusk://context\n<context ref=\"tusk://context\">\nYou are the assistant inside Tusk…\nConnection: x\n</context>";
+        let replay = "why is it slow?\nramen://context\n<context ref=\"ramen://context\">\nYou are the assistant inside Ramen…\nConnection: x\n</context>";
         assert_eq!(strip_injected_context(replay), "why is it slow?");
         assert_eq!(
-            strip_injected_context("[@tusk://context](tusk://context)\nhi"),
+            strip_injected_context("[@ramen://context](ramen://context)\nhi"),
             "hi"
         );
         // Cut off mid-context (still streaming): nothing of it shows.
         assert_eq!(
-            strip_injected_context("hi <context ref=\"tusk://context\">You are"),
+            strip_injected_context("hi <context ref=\"ramen://context\">You are"),
             "hi"
         );
         assert_eq!(
@@ -1478,10 +1499,10 @@ mod tests {
             "plain <context> tag"
         );
         assert!(is_context_block(
-            &json!({"type":"resource","resource":{"uri":"tusk://context","text":"x"}})
+            &json!({"type":"resource","resource":{"uri":"ramen://context","text":"x"}})
         ));
         assert!(!is_context_block(
-            &json!({"type":"text","text":"tusk://context"})
+            &json!({"type":"text","text":"ramen://context"})
         ));
     }
 

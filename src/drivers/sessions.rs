@@ -169,12 +169,12 @@ mod live_tests {
     fn live_session_lists() {
         let rt = crate::db::runtime();
         for (engine, port, user, db, pass) in [
-            (E::MySql, 33306, "root", "shop", "tusk"),
-            (E::MariaDb, 33307, "root", "shop", "tusk"),
-            (E::MsSql, 31433, "sa", "master", "Tusk_pass123"),
-            (E::ClickHouse, 38123, "default", "shop", "tusk"),
+            (E::MySql, 33306, "root", "shop", "ramen"),
+            (E::MariaDb, 33307, "root", "shop", "ramen"),
+            (E::MsSql, 31433, "sa", "master", "Ramen_pass123"),
+            (E::ClickHouse, 38123, "default", "shop", "ramen"),
             (E::Cockroach, 26257, "root", "shop", ""),
-            (E::Oracle, 31521, "system", "FREEPDB1", "tusk"),
+            (E::Oracle, 31521, "system", "FREEPDB1", "ramen"),
             (E::Vertica, 35433, "dbadmin", "docker", ""),
             (E::Redis, 36379, "", "0", ""),
             (E::MongoDb, 37017, "", "admin", ""),
@@ -217,7 +217,7 @@ mod live_tests {
                     &c,
                     c.host.clone(),
                     c.port,
-                    "tusk".into(),
+                    "ramen".into(),
                 ))
                 .unwrap();
             let b = rt
@@ -225,7 +225,7 @@ mod live_tests {
                     &c,
                     c.host.clone(),
                     c.port,
-                    "tusk".into(),
+                    "ramen".into(),
                 ))
                 .unwrap();
             let id = rt

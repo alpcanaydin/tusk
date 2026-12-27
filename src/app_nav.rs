@@ -3,7 +3,7 @@
 
 use super::*;
 
-impl TuskApp {
+impl RamenApp {
     /// ⌘] / ⌘[: the next / previous tab, wrapping around.
     pub(super) fn cycle_tab(&mut self, step: isize, cx: &mut Context<Self>) {
         let n = self.tabs.len();
@@ -47,7 +47,7 @@ impl TuskApp {
         cx.notify();
         cx.spawn(async move |weak, cx: &mut AsyncApp| {
             let result = db::connect(conn.clone(), password, None).await;
-            let _ = weak.update(cx, |this: &mut TuskApp, cx| {
+            let _ = weak.update(cx, |this: &mut RamenApp, cx| {
                 this.status_line = None;
                 match result {
                     Ok(c) => {

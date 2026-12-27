@@ -249,7 +249,7 @@ impl DatePickerState {
         }
     }
 
-    /// Open the calendar programmatically (Tusk patch, see `SelectState::open_menu`).
+    /// Open the calendar programmatically (Ramen patch, see `SelectState::open_menu`).
     pub fn open_calendar(&mut self, cx: &mut Context<Self>) {
         self.open = true;
         cx.notify();

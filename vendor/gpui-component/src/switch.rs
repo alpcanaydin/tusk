@@ -190,7 +190,7 @@ impl RenderOnce for Switch {
                 .when_some(accessibility_label, |this, label| {
                     this.accessibility_label(label)
                 })
-                // Tusk patch: pointer cursor on clickable, enabled items.
+                // Ramen patch: pointer cursor on clickable, enabled items.
                 .when(!self.disabled, |this| this.cursor_pointer())
                 .when_some(on_click, |this, on_click| {
                     this.on_change(move |next, _, window, cx| on_click(&next, window, cx))
@@ -239,7 +239,7 @@ impl RenderOnce for Switch {
                             .line_height(bg_height)
                             .child(label)
                             .map(|this| match self.size {
-                                // Tusk patch: editor-style label scale.
+                                // Ramen patch: editor-style label scale.
                                 Size::XSmall | Size::Small => this.text_xs(),
                                 _ => this.text_sm(),
                             }),

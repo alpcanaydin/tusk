@@ -137,7 +137,7 @@ fn lum(c: u32) -> f32 {
     0.2126 * ch(16) + 0.7152 * ch(8) + 0.0722 * ch(0)
 }
 
-/// Build a Tusk palette from `colors.toml`. `None` without a background
+/// Build a Ramen palette from `colors.toml`. `None` without a background
 /// and a foreground; every other key has a fallback.
 fn parse(text: &str, light_marker: bool) -> Option<Pal> {
     let e = entries(text);

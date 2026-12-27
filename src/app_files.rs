@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use super::*;
 
-impl TuskApp {
+impl RamenApp {
     /// The table File ▸ Import CSV / JSON loads into: the active table tab,
     /// else the table selected in the sidebar.
     fn import_target(&self) -> Option<String> {
@@ -135,7 +135,7 @@ impl TuskApp {
                 Ok(data) => crate::objects::import_json(&pool, &schema, &name, data).await,
                 Err(e) => Err(format!("{}: {e}", path.display())),
             };
-            let _ = weak.update(cx, |this: &mut TuskApp, cx| {
+            let _ = weak.update(cx, |this: &mut RamenApp, cx| {
                 match result {
                     Ok(n) => this.toast(
                         true,
@@ -260,7 +260,7 @@ impl TuskApp {
     }
 }
 
-impl TuskApp {
+impl RamenApp {
     /// File ▸ Export ▸ Export Tables…: every table / view of the schema to
     /// pick from (none picked).
     pub(super) fn export_tables(&mut self, cx: &mut Context<Self>) {

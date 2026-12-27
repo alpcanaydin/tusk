@@ -393,7 +393,7 @@ impl Driver for Duck {
 mod tests {
     #[test]
     fn live_duckdb_file() {
-        let dir = std::env::temp_dir().join(format!("tusk-duck-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ramen-duck-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("t.duckdb");
         let mut c = crate::drivers::live::conn(crate::engine::Engine::DuckDb, 0, "", "");

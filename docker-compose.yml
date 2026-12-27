@@ -1,22 +1,22 @@
 services:
   postgres:
     image: docker.io/library/postgres:17
-    container_name: tusk-postgres
+    container_name: ramen-postgres
     restart: unless-stopped
     ports:
       - "55432:5432"
     environment:
-      POSTGRES_USER: tusk
-      POSTGRES_PASSWORD: tusk
-      POSTGRES_DB: tusk_dev
+      POSTGRES_USER: ramen
+      POSTGRES_PASSWORD: ramen # gitleaks:allow (throwaway local database)
+      POSTGRES_DB: ramen_dev
     volumes:
-      - tusk-pgdata:/var/lib/postgresql/data
+      - ramen-pgdata:/var/lib/postgresql/data
       - ./seed:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U tusk -d tusk_dev"]
+      test: ["CMD-SHELL", "pg_isready -U ramen -d ramen_dev"]
       interval: 5s
       timeout: 3s
       retries: 10
 
 volumes:
-  tusk-pgdata:
+  ramen-pgdata:

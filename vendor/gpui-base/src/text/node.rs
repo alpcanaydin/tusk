@@ -1691,7 +1691,7 @@ fn mark_highlight(mark: &TextMark, node_cx: &NodeContext, cx: &App) -> InlineHig
     InlineHighlight {
         style: highlight,
         font_family,
-        // Tusk patch: inline code at (visually) the text size — the UI font
+        // Ramen patch: inline code at (visually) the text size — the UI font
         // is already monospaced, a smaller code run reads as a different
         // size. Not exactly 1.0: runs are split by scale, and an equal scale
         // would merge the code chip with the text around it.

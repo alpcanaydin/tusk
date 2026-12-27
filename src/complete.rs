@@ -837,7 +837,7 @@ mod tests {
                 &c,
                 c.host.clone(),
                 c.port,
-                "tusk".into(),
+                "ramen".into(),
             ))
             .unwrap();
         let sc = super::SchemaCompletion::new(db, "shop".into());
@@ -855,7 +855,7 @@ mod tests {
         assert!(cols.contains(&"email".to_string()), "{cols:?}");
         // MongoDB: collections after `db.`, fields inside the filter.
         let c =
-            crate::drivers::live::conn(crate::engine::Engine::MongoDb, 37017, "", "tusk_complete");
+            crate::drivers::live::conn(crate::engine::Engine::MongoDb, 37017, "", "ramen_complete");
         let db = rt
             .block_on(crate::drivers::connect(
                 &c,
@@ -869,7 +869,7 @@ mod tests {
                 .exec(r#"db.people.insertOne({email: "a@x", age: 3})"#.into()),
         )
         .unwrap();
-        let sc = super::SchemaCompletion::new(db.clone(), "tusk_complete".into());
+        let sc = super::SchemaCompletion::new(db.clone(), "ramen_complete".into());
         let text = "db.";
         let colls = labels(rt.block_on(sc.clone().mongo_items(
             text.into(),

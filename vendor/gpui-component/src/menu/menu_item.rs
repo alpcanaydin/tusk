@@ -103,7 +103,7 @@ impl RenderOnce for MenuItemElement {
             .gap_x_1()
             .py_1()
             .px_2()
-            // Tusk patch: menu / list rows at the 0.875rem label size.
+            // Ramen patch: menu / list rows at the 0.875rem label size.
             .text_sm()
             .text_color(cx.theme().foreground)
             .relative()
@@ -114,7 +114,7 @@ impl RenderOnce for MenuItemElement {
                 this.on_hover(move |hovered, window, cx| (on_hover)(hovered, window, cx))
             })
             .when(!self.disabled, |this| {
-                // Tusk patch: pointer cursor on clickable, enabled items.
+                // Ramen patch: pointer cursor on clickable, enabled items.
                 this.cursor_pointer().group_hover(self.group_name, |this| {
                     this.bg(cx.theme().tokens.accent)
                         .text_color(cx.theme().accent_foreground)

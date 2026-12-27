@@ -1,4 +1,4 @@
-//! Tusk theme: config birebir.
+//! Ramen theme: config birebir.
 //!
 //! Kaynak: `~/.config/zed/settings.json` + `~/.config/zed/themes/_default.json`
 //! içindeki "Le Blackque orange" (dark, system modunda aktif tema).
@@ -93,8 +93,8 @@ pub fn load_embedded_fonts(cx: &mut App) -> anyhow::Result<()> {
 /// Applies the theme + fonts from the user's settings (`settings.rs`).
 /// Called at startup and whenever a setting changes.
 ///
-/// "Tusk Dark" is the kit default dark theme plus the Le Blackque overrides
-/// ([`apply_tusk_dark`]); every other theme is a kit `ThemeConfig` built from
+/// "Ramen Dark" is the kit default dark theme plus the Le Blackque overrides
+/// ([`apply_ramen_dark`]); every other theme is a kit `ThemeConfig` built from
 /// a palette in `themes.rs`, so the kit derives the remaining shades.
 pub fn apply(cx: &mut App) {
     use gpui_kit::component::theme::{ThemeConfig, ThemeRegistry};
@@ -103,7 +103,7 @@ pub fn apply(cx: &mut App) {
     let prefs = crate::settings::get();
     let light = crate::settings::is_light(cx);
     let name = crate::settings::active_theme(cx);
-    // Light mode always has a palette (Tusk Light is the default one).
+    // Light mode always has a palette (Ramen Light is the default one).
     let pal = crate::themes::find(&name)
         .or_else(|| {
             (name == crate::omarchy::NAME)
@@ -144,8 +144,8 @@ pub fn apply(cx: &mut App) {
     {
         let theme = Theme::global_mut(cx);
         match pal {
-            None => apply_tusk_dark(theme),
-            // Colors Tusk Dark sets by hand would otherwise survive a
+            None => apply_ramen_dark(theme),
+            // Colors Ramen Dark sets by hand would otherwise survive a
             // switch to another theme: take them from this palette.
             Some(p) => {
                 let c = |v: u32| -> Hsla { rgb(v).into() };
@@ -220,7 +220,7 @@ pub fn apply(cx: &mut App) {
 
 /// The default theme: the user's "Le Blackque orange", on top of the kit
 /// default dark colors.
-fn apply_tusk_dark(theme: &mut Theme) {
+fn apply_ramen_dark(theme: &mut Theme) {
     {
         // Syntax + editor colors straight from the user's theme file
         // (`~/.config/zed/themes/_default.json` → "Le Blackque orange" with the

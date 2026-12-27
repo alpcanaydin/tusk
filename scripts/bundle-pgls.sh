@@ -3,13 +3,13 @@
 # native binary) into <dest>/postgres-language-server so the editor's
 # completions and diagnostics work without npm.
 #   scripts/bundle-pgls.sh <dest>
-# Source: $TUSK_PGLS_SRC, else the npm platform package (downloaded).
+# Source: $RAMEN_PGLS_SRC, else the npm platform package (downloaded).
 set -euo pipefail
 dest="$1"
-version="${TUSK_PGLS_VERSION:-0.25.7}"
+version="${RAMEN_PGLS_VERSION:-0.25.7}"
 mkdir -p "$dest"
-if [ -n "${TUSK_PGLS_SRC:-}" ]; then
-  cp -f "$TUSK_PGLS_SRC" "$dest/postgres-language-server"
+if [ -n "${RAMEN_PGLS_SRC:-}" ]; then
+  cp -f "$RAMEN_PGLS_SRC" "$dest/postgres-language-server"
 else
   case "$(uname -s):$(uname -m)" in
     Darwin:arm64) pkg=cli-aarch64-apple-darwin ;;

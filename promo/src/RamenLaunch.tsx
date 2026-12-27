@@ -86,7 +86,7 @@ const presentation = (k: CutKind): any => {
   }
 };
 
-export const TuskLaunch: React.FC<{ music: string | null }> = ({ music }) => {
+export const RamenLaunch: React.FC<{ music: string | null }> = ({ music }) => {
   const { durationInFrames } = useVideoConfig();
   return (
     <AbsoluteFill style={{ fontFamily: SANS, background: "#07070b" }}>
@@ -294,7 +294,7 @@ const Intro: React.FC = () => {
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 26 }}>
             <Img src={staticFile("logo.png")} style={{ width: 112, height: 112, opacity: interpolate(frame, [b(0.5), b(1)], [0, 1], clamp), filter: "drop-shadow(0 16px 40px rgba(110,90,255,0.55))" }} />
-            <Kinetic text="Meet Tusk." at={b(0.5)} size={112} accent={[1]} />
+            <Kinetic text="Meet Ramen." at={b(0.5)} size={112} accent={[1]} />
           </div>
           <Kinetic text="Faster. Native. Free." at={b(2.5)} size={60} weight={700} align="center" accent={[2]} stagger={Math.round(BEAT * 0.5)} />
           <div
@@ -676,7 +676,7 @@ const Outro: React.FC = () => {
       <AbsoluteFill style={{ background: `radial-gradient(60% 55% at 50% 50%, rgba(7,7,11,${0.85 * bg}) 0%, rgba(7,7,11,${0.4 * bg}) 100%)` }} />
       <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 14 }}>
         <Img src={staticFile("logo.png")} style={{ width: 180, height: 180, opacity: a, scale: String(0.88 + 0.12 * a), filter: "drop-shadow(0 30px 60px rgba(110,90,255,0.5))" }} />
-        <Letters text="Tusk" at={b(1) - 6} size={140} />
+        <Letters text="Ramen" at={b(1) - 6} size={140} />
         <div style={{ fontSize: 48, fontWeight: 600, color: "white", opacity: c, translate: `0 ${(1 - c) * 18}px` }}>
           Free &amp; open source <span style={{ color: ACCENT }}>·</span> macOS
         </div>
@@ -695,7 +695,7 @@ const Outro: React.FC = () => {
             boxShadow: "0 0 0 1px rgba(139,124,246,0.55), 0 0 60px rgba(139,124,246,0.25)",
           }}
         >
-          github.com/alpcanaydin/tusk
+          github.com/reyzai/ramen
           <div style={{ position: "absolute", inset: 0, background: `linear-gradient(110deg, transparent ${shine - 15}%, rgba(255,255,255,0.28) ${shine}%, transparent ${shine + 15}%)` }} />
         </div>
       </AbsoluteFill>

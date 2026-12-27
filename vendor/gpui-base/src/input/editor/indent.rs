@@ -201,7 +201,7 @@ impl<M: InputModeKind> InputBaseState<M> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        // Tusk patch: with the completion menu open, Tab accepts the
+        // Ramen patch: with the completion menu open, Tab accepts the
         // suggestion (like Return) instead of indenting.
         if M::is_context_menu_open(self, cx)
             && M::handle_context_menu_action(

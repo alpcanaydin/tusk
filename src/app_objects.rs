@@ -18,12 +18,12 @@ fn obj_kind(kind: &TableKind) -> ObjKind {
 }
 
 /// Run `f` on the app from a menu click (menus only get `&mut App`).
-fn with_app(cx: &mut App, f: impl FnOnce(&mut TuskApp, &mut Context<TuskApp>)) {
-    let view = cx.global::<TuskHandle>().0.clone();
+fn with_app(cx: &mut App, f: impl FnOnce(&mut RamenApp, &mut Context<RamenApp>)) {
+    let view = cx.global::<RamenHandle>().0.clone();
     view.update(cx, f);
 }
 
-impl TuskApp {
+impl RamenApp {
     pub(super) fn object_menu(
         kind: TableKind,
         name: String,
@@ -61,7 +61,13 @@ impl TuskApp {
         });
 
         let item = |label: String,
-                    f: fn(&mut TuskApp, TableKind, String, &mut Window, &mut Context<TuskApp>)| {
+                    f: fn(
+            &mut RamenApp,
+            TableKind,
+            String,
+            &mut Window,
+            &mut Context<RamenApp>,
+        )| {
             let (k, n) = (kind.clone(), name.clone());
             PopupMenuItem::new(label).on_click(move |_, window, cx| {
                 let (k, n) = (k.clone(), n.clone());
@@ -71,11 +77,11 @@ impl TuskApp {
 
         let danger = |label: String,
                       f: fn(
-            &mut TuskApp,
+            &mut RamenApp,
             TableKind,
             String,
             &mut Window,
-            &mut Context<TuskApp>,
+            &mut Context<RamenApp>,
         )| {
             let (k, n) = (kind.clone(), name.clone());
             crate::grid::danger_item_owned(label, move |_, window, cx| {
@@ -265,7 +271,7 @@ impl TuskApp {
         cx.spawn(async move |weak, cx: &mut AsyncApp| {
             for _ in 0..100 {
                 let ready = weak
-                    .update(cx, |this: &mut TuskApp, cx| {
+                    .update(cx, |this: &mut RamenApp, cx| {
                         this.grid_tab(ix)
                             .is_some_and(|t| !t.state.read(cx).delegate().metas.is_empty())
                     })
@@ -278,7 +284,7 @@ impl TuskApp {
                     .await;
             }
             let _ = handle.update(cx, |_, window, cx| {
-                let _ = weak.update(cx, |this: &mut TuskApp, cx| {
+                let _ = weak.update(cx, |this: &mut RamenApp, cx| {
                     this.set_tab_view(ix, TabView::Structure, window, cx)
                 });
             });
@@ -292,7 +298,7 @@ impl TuskApp {
         name: String,
         which: Script,
         cx: &mut Context<Self>,
-        done: impl FnOnce(&mut TuskApp, String, &mut Context<TuskApp>) + 'static,
+        done: impl FnOnce(&mut RamenApp, String, &mut Context<RamenApp>) + 'static,
     ) {
         let Some(pool) = self.pool.clone() else {
             return;
@@ -300,7 +306,7 @@ impl TuskApp {
         let schema = self.current_schema.clone();
         cx.spawn(async move |weak, cx: &mut AsyncApp| {
             let result = objects::script(&pool, obj_kind(&kind), &schema, &name, which).await;
-            let _ = weak.update(cx, |this: &mut TuskApp, cx| match result {
+            let _ = weak.update(cx, |this: &mut RamenApp, cx| match result {
                 Ok(text) => done(this, text, cx),
                 Err(e) => {
                     this.toast(false, tr!("objects.script_failed", error = e));
@@ -362,7 +368,7 @@ impl TuskApp {
         cx.notify();
         cx.spawn(async move |weak, cx: &mut AsyncApp| {
             let result = objects::duplicate_table(&pool, &schema, &name, with_data).await;
-            let _ = weak.update(cx, |this: &mut TuskApp, cx| {
+            let _ = weak.update(cx, |this: &mut RamenApp, cx| {
                 this.status_line = None;
                 match result {
                     Ok(copy) => this.toast(true, tr!("objects.created", name = copy)),
@@ -411,7 +417,7 @@ impl TuskApp {
                 if cascade { " CASCADE" } else { "" }
             );
             let result = db::run_exec(&pool, &sql).await;
-            let _ = weak.update(cx, |this: &mut TuskApp, cx| {
+            let _ = weak.update(cx, |this: &mut RamenApp, cx| {
                 match result {
                     Ok(_) => this.toast(true, tr!("objects.truncated", name = name.clone())),
                     Err(e) => this.toast(false, tr!("objects.truncate_failed", error = e)),
@@ -462,7 +468,7 @@ impl TuskApp {
                 Ok(data) => objects::import_csv(&pool, &schema, &name, data).await,
                 Err(e) => Err(format!("{}: {e}", path.display())),
             };
-            let _ = weak.update(cx, |this: &mut TuskApp, cx| {
+            let _ = weak.update(cx, |this: &mut RamenApp, cx| {
                 match result {
                     Ok(n) => this.toast(
                         true,
@@ -484,7 +490,7 @@ impl TuskApp {
 
 // ---- sidebar "+" menu and folders ----
 
-impl TuskApp {
+impl RamenApp {
     fn group_scope(&self) -> String {
         format!(
             "{}/{}/{}",
@@ -734,7 +740,7 @@ impl TuskApp {
         cx: &mut Context<PopupMenu>,
     ) -> Entity<PopupMenu> {
         let groups: Vec<String> = {
-            let view = cx.global::<TuskHandle>().0.clone();
+            let view = cx.global::<RamenHandle>().0.clone();
             view.read(cx)
                 .obj_groups
                 .iter()
@@ -773,7 +779,7 @@ impl TuskApp {
 
 // ---- New Table / New View designers ----
 
-impl TuskApp {
+impl RamenApp {
     /// Structure / Index header: `Name [table]  Primary [id] [..]`. The name
     /// field names a new table or renames an existing one on ⌘S; for a
     /// table being designed the Primary chips open a column menu to pick

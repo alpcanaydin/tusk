@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="assets/icon/tusk-1024.png" width="128" alt="Tusk icon">
+<img src="assets/icon/ramen-1024.png" width="128" alt="Ramen icon">
 
-# Tusk
+# Ramen
 
-**The gentle giant for your databases.**
+**Comfort food for your databases.**
 
 A fast, native, keyboard-driven database client for macOS, Windows and Linux. It's written in Rust
 on [GPUI](https://github.com/zed-industries/zed), the GPU-accelerated UI framework behind the Zed editor.
@@ -15,11 +15,11 @@ on [GPUI](https://github.com/zed-industries/zed), the GPU-accelerated UI framewo
 ![Linux x86_64](https://img.shields.io/badge/Linux-x86__64-FCC624)
 ![Rust](https://img.shields.io/badge/rust-2024_edition-orange)
 
-<img src="docs/screenshots/ai-panel.png" alt="Tusk: SQL editor with results and the AI panel" width="100%">
+<img src="docs/screenshots/ai-panel.png" alt="Ramen: SQL editor with results and the AI panel" width="100%">
 
 </div>
 
-## Why Tusk
+## Why Ramen
 
 - **Native and fast.** No Electron and no web view. Tables with millions of rows scroll smoothly because the grid is virtualized and GPU-rendered.
 - **One app for 20 databases.** PostgreSQL, MySQL, SQLite, SQL Server, Oracle, ClickHouse, Snowflake, BigQuery, Redis, MongoDB and more.
@@ -56,7 +56,7 @@ Filters support a per-column operator, raw SQL conditions, and one-click export 
 
 <img src="docs/screenshots/structure.png" alt="Structure editor" width="49%"> <img src="docs/screenshots/indexes.png" alt="Index editor" width="49%">
 
-Edit columns, types, defaults, nullability, comments and indexes right in the grid. Tusk generates each engine's own DDL. If an engine can't make a change in place (for example, changing a column type in SQLite), Tusk tells you before you save, not after. You can also design new tables and views from the sidebar's `+` menu.
+Edit columns, types, defaults, nullability, comments and indexes right in the grid. Ramen generates each engine's own DDL. If an engine can't make a change in place (for example, changing a column type in SQLite), Ramen tells you before you save, not after. You can also design new tables and views from the sidebar's `+` menu.
 
 ### SQL editor
 
@@ -72,18 +72,18 @@ Edit columns, types, defaults, nullability, comments and indexes right in the gr
 
 <img src="docs/screenshots/ai-panel.png" alt="AI panel writing a query" width="100%">
 
-Open the AI panel with <kbd>⌘</kbd><kbd>L</kbd> and ask a question. The agent reads the structure of the tables it needs, writes a query into a new tab, and explains its assumptions. **You review it and run it.** Tusk doesn't let the agent execute SQL.
+Open the AI panel with <kbd>⌘</kbd><kbd>L</kbd> and ask a question. The agent reads the structure of the tables it needs, writes a query into a new tab, and explains its assumptions. **You review it and run it.** Ramen doesn't let the agent execute SQL.
 
-Tusk talks to agents over the [Agent Client Protocol](https://agentclientprotocol.com), so you can use Claude, Codex or Gemini CLI, or add your own. The agents reach your open connection through Tusk's built-in MCP server.
+Ramen talks to agents over the [Agent Client Protocol](https://agentclientprotocol.com), so you can use Claude, Codex or Gemini CLI, or add your own. The agents reach your open connection through Ramen's built-in MCP server.
 
 > [!NOTE]
-> The agent runs on your machine through the CLI you choose, under that CLI's own account and settings. Tusk doesn't send your data anywhere itself.
+> The agent runs on your machine through the CLI you choose, under that CLI's own account and settings. Ramen doesn't send your data anywhere itself.
 
 ### Everything is one keystroke away
 
 <img src="docs/screenshots/palette.png" alt="Command palette" width="49%"> <img src="docs/screenshots/sidebar-menu.png" alt="Sidebar context menu" width="49%">
 
-The command palette (<kbd>⌘</kbd><kbd>⇧</kbd><kbd>P</kbd>) lists every action along with its shortcut. It also switches connections, databases, schemas and themes. The console shows every statement Tusk sends. History keeps the queries you've run, and you can search it.
+The command palette (<kbd>⌘</kbd><kbd>⇧</kbd><kbd>P</kbd>) lists every action along with its shortcut. It also switches connections, databases, schemas and themes. The console shows every statement Ramen sends. History keeps the queries you've run, and you can search it.
 
 <img src="docs/screenshots/console.png" alt="Console" width="49%"> <img src="docs/screenshots/history.png" alt="Query history" width="49%">
 
@@ -91,13 +91,13 @@ The command palette (<kbd>⌘</kbd><kbd>⇧</kbd><kbd>P</kbd>) lists every actio
 
 <img src="docs/screenshots/theme-tokyo.png" alt="Tokyo Night theme" width="49%"> <img src="docs/screenshots/theme-light.png" alt="Catppuccin Latte theme" width="49%">
 
-Tusk ships with more than 30 light and dark themes: Tusk, Kanagawa, Catppuccin, Tokyo Night, Gruvbox, One, Rosé Pine, Nord, Solarized and more. You can change the accent color, the UI and table fonts, the editor settings, the grid settings, and the **Safe Mode** confirmations for destructive statements.
+Ramen ships with more than 30 light and dark themes: Ramen, Kanagawa, Catppuccin, Tokyo Night, Gruvbox, One, Rosé Pine, Nord, Solarized and more. You can change the accent color, the UI and table fonts, the editor settings, the grid settings, and the **Safe Mode** confirmations for destructive statements.
 
 <img src="docs/screenshots/settings-themes.png" alt="Settings" width="60%">
 
 ### Also included
 
-- **Backup and restore** for PostgreSQL. The client tools are bundled on macOS; on Windows and Linux, Tusk uses the PostgreSQL client tools you install.
+- **Backup and restore** for PostgreSQL. The client tools are bundled on macOS; on Windows and Linux, Ramen uses the PostgreSQL client tools you install.
 - **Export** tables and results as CSV, JSON or SQL, and **import** from CSV.
 - **Process list** with cancel and kill, for every engine.
 
@@ -126,25 +126,25 @@ On Windows and Linux, use <kbd>Ctrl</kbd> wherever the table shows <kbd>⌘</kbd
 
 ### Download
 
-Get the latest release from the [Releases page](https://github.com/alpcanaydin/tusk/releases/latest).
+Get the latest release from the [Releases page](https://github.com/reyzai/ramen/releases/latest).
 
-**macOS:** download `Tusk-<version>-arm64.dmg`, open it and drag **Tusk** into **Applications**. Or install it with Homebrew:
+**macOS:** download `Ramen-<version>-arm64.dmg`, open it and drag **Ramen** into **Applications**. Or install it with Homebrew:
 
 ```sh
-brew install alpcanaydin/tusk/tusk
+brew install reyzai/ramen/ramen
 ```
 
 macOS releases are signed with a Developer ID and notarized by Apple, so they open without Gatekeeper warnings. PostgreSQL's client tools and the SQL language servers are bundled, so you don't need to install anything else.
 
-**Windows:** download `Tusk-<version>-windows-x64.zip` (or `Tusk-<version>-windows-arm64.zip` on ARM), unzip it anywhere and run `Tusk.exe`. The build isn't code-signed yet, so SmartScreen may warn the first time: click **More info ▸ Run anyway**. For backup and restore, install the [PostgreSQL client tools](https://www.postgresql.org/download/windows/); Tusk finds them in `C:\Program Files\PostgreSQL\<version>\bin`, on `PATH`, or in `TUSK_PG_BIN`.
+**Windows:** download `Ramen-<version>-windows-x64.zip` (or `Ramen-<version>-windows-arm64.zip` on ARM), unzip it anywhere and run `Ramen.exe`. The build isn't code-signed yet, so SmartScreen may warn the first time: click **More info ▸ Run anyway**. For backup and restore, install the [PostgreSQL client tools](https://www.postgresql.org/download/windows/); Ramen finds them in `C:\Program Files\PostgreSQL\<version>\bin`, on `PATH`, or in `RAMEN_PG_BIN`.
 
 **Linux:**
 
 | Distribution | Package | Install |
 | --- | --- | --- |
-| Ubuntu 24.04 | `Tusk-<version>-ubuntu-amd64.deb` | `sudo apt install ./Tusk-*-ubuntu-amd64.deb` |
-| Fedora | `Tusk-<version>-fedora-x86_64.rpm` | `sudo dnf install ./Tusk-*-fedora-x86_64.rpm` |
-| Arch Linux | `Tusk-<version>-arch-x86_64.pkg.tar.zst` | `sudo pacman -U ./Tusk-*-arch-x86_64.pkg.tar.zst` |
+| Ubuntu 24.04 | `Ramen-<version>-ubuntu-amd64.deb` | `sudo apt install ./Ramen-*-ubuntu-amd64.deb` |
+| Fedora | `Ramen-<version>-fedora-x86_64.rpm` | `sudo dnf install ./Ramen-*-fedora-x86_64.rpm` |
+| Arch Linux | `Ramen-<version>-arch-x86_64.pkg.tar.zst` | `sudo pacman -U ./Ramen-*-arch-x86_64.pkg.tar.zst` |
 
 On Arch, you can also build from source with `cd packaging/arch && makepkg -si` (needs network access to fetch the language servers).
 
@@ -153,21 +153,21 @@ The Linux packages include the SQL language servers. For backup and restore, ins
 **Nix / NixOS (x86_64 Linux):** run directly or install with the repository's flake:
 
 ```sh
-nix run github:alpcanaydin/tusk
-nix profile add github:alpcanaydin/tusk#tusk
+nix run github:reyzai/ramen
+nix profile add github:reyzai/ramen#ramen
 ```
 
 The Nix package includes the SQL language servers, PostgreSQL client tools,
-desktop launcher and icons. See [Tusk with Nix](docs/nix.md) for NixOS and
+desktop launcher and icons. See [Ramen with Nix](docs/nix.md) for NixOS and
 Home Manager configuration, desktop requirements and package maintenance.
 
 ### Updates
 
-On macOS, Tusk updates itself. It checks for a new version once a day and downloads it in the background. When the update is ready, a **Restart to Update** button appears in the top bar. If you don't click it, the update installs the next time you quit Tusk. You can also check right away with **Tusk ▸ Check for Updates…**. Updates are signed, and Tusk verifies each one before installing it. If you installed with Homebrew, `brew upgrade tusk` works too.
+On macOS, Ramen updates itself. It checks for a new version once a day and downloads it in the background. When the update is ready, a **Restart to Update** button appears in the top bar. If you don't click it, the update installs the next time you quit Ramen. You can also check right away with **Ramen ▸ Check for Updates…**. Updates are signed, and Ramen verifies each one before installing it. If you installed with Homebrew, `brew upgrade ramen` works too.
 
-On Windows and Linux there's no automatic update yet: download the new zip or package from the [Releases page](https://github.com/alpcanaydin/tusk/releases).
+On Windows and Linux there's no automatic update yet: download the new zip or package from the [Releases page](https://github.com/reyzai/ramen/releases).
 
-For a Nix profile installation, use `nix profile upgrade tusk`; declarative
+For a Nix profile installation, use `nix profile upgrade ramen`; declarative
 NixOS and Home Manager installations update through their configuration's
 flake lock.
 
@@ -175,17 +175,17 @@ flake lock.
 
 `rust-toolchain.toml` pins the Rust version; [rustup](https://rustup.rs) installs it on the first build.
 
-**macOS:** you need the Xcode Command Line Tools. Building `Tusk.app` with its icon needs Xcode 26 or later.
+**macOS:** you need the Xcode Command Line Tools. Building `Ramen.app` with its icon needs Xcode 26 or later.
 
 ```sh
-git clone https://github.com/alpcanaydin/tusk.git && cd tusk
+git clone https://github.com/reyzai/ramen.git && cd ramen
 cargo run --release
 ```
 
-To build a standalone `Tusk.app` with the bundled language servers and PostgreSQL client tools, run:
+To build a standalone `Ramen.app` with the bundled language servers and PostgreSQL client tools, run:
 
 ```sh
-scripts/bundle.sh            # → target/release/bundle/Tusk.app
+scripts/bundle.sh            # → target/release/bundle/Ramen.app
 ```
 
 ### Windows build
@@ -196,12 +196,12 @@ workload (the MSVC tools for your architecture, x64 or ARM64, and a Windows SDK)
 CMake and Git, and Rust with [rustup](https://rustup.rs). Then:
 
 ```sh
-git clone https://github.com/alpcanaydin/tusk.git && cd tusk
-cargo build --release          # → target\release\tusk.exe
+git clone https://github.com/reyzai/ramen.git && cd ramen
+cargo build --release          # → target\release\ramen.exe
 ```
 
-The SQL language servers aren't bundled on Windows yet. Point `TUSK_PGLS` and
-`TUSK_SQLS` at `postgres-language-server.exe` and `sqls.exe` to use them;
+The SQL language servers aren't bundled on Windows yet. Point `RAMEN_PGLS` and
+`RAMEN_SQLS` at `postgres-language-server.exe` and `sqls.exe` to use them;
 without them, completions come from the live catalog.
 
 ### Linux build
@@ -214,7 +214,7 @@ distributions:
 
 ```sh
 sudo pacman -S --needed base-devel clang cmake go git curl pkgconf wayland libxkbcommon-x11 fontconfig vulkan-icd-loader dbus gnome-keyring postgresql-libs
-git clone https://github.com/alpcanaydin/tusk.git && cd tusk
+git clone https://github.com/reyzai/ramen.git && cd ramen
 cargo run --release
 ```
 
@@ -237,16 +237,16 @@ not appear immediately. Linux uses your desktop's Secret Service provider
 (such as GNOME Keyring or a compatible KWallet service) for saved passwords.
 The app refuses to report a password as saved when the service is unavailable.
 On Linux, choose the graphics device in **Settings → General → Graphics Device**
-and restart Tusk. The choice asks GPUI to prefer that GPU; if it cannot render
+and restart Ramen. The choice asks GPUI to prefer that GPU; if it cannot render
 the window, GPUI falls back to another compatible device.
 On a Wayland desktop, GPUI uses native Wayland when available and can use
 Xwayland as a fallback. Standalone X11 sessions are not a supported target.
 
 PostgreSQL backup and restore use `pg_dump`, `pg_restore`, and `psql` from
-`PATH` (or `TUSK_PG_BIN`); install your distribution's PostgreSQL client tools
+`PATH` (or `RAMEN_PG_BIN`); install your distribution's PostgreSQL client tools
 for these features. SQL completions use `postgres-language-server` and `sqls`
 from `PATH`; `scripts/install-linux.sh` installs both. A direct `cargo run`
-build can use `TUSK_PGLS` or `TUSK_SQLS` to locate them.
+build can use `RAMEN_PGLS` or `RAMEN_SQLS` to locate them.
 
 ### Releasing (maintainers)
 
@@ -280,7 +280,7 @@ The repo includes a Docker Compose file that starts PostgreSQL 17 with a seeded 
 docker compose up -d                # PostgreSQL on localhost:55432
 ```
 
-In Tusk, choose **Import from Docker Compose…** on the welcome screen and pick this repo's `docker-compose.yml`.
+In Ramen, choose **Import from Docker Compose…** on the welcome screen and pick this repo's `docker-compose.yml`.
 
 ### Run the tests
 
@@ -294,11 +294,11 @@ Some integration tests need the Docker database above. Tests for other engines u
 
 | What | Where |
 | --- | --- |
-| Connection profiles, groups, settings, history | macOS: `~/Library/Application Support/tusk/`; Windows: `%APPDATA%\tusk\`; Linux: `$XDG_DATA_HOME/tusk/` (default `~/.local/share/tusk/`) |
-| Passwords and SSH passphrases | macOS Keychain, Windows Credential Manager or Linux Secret Service (`tusk-postgres`, `tusk-ssh`) |
+| Connection profiles, groups, settings, history | macOS: `~/Library/Application Support/ramen/`; Windows: `%APPDATA%\ramen\`; Linux: `$XDG_DATA_HOME/ramen/` (default `~/.local/share/ramen/`) |
+| Passwords and SSH passphrases | macOS Keychain, Windows Credential Manager or Linux Secret Service (`ramen-postgres`, `ramen-ssh`) |
 
-Set `TUSK_DATA_DIR` to use a different folder, which is handy for a clean test profile.
+Set `RAMEN_DATA_DIR` to use a different folder, which is handy for a clean test profile.
 
 ## Built with
 
-[GPUI](https://github.com/zed-industries/zed) and [gpui-component](https://github.com/longbridge/gpui-component) for the UI, [sqlx](https://github.com/launchbadge/sqlx) and a native driver per engine, [russh](https://github.com/warp-tech/russh) for SSH tunnels, and [tree-sitter](https://tree-sitter.github.io) for SQL highlighting. Tusk vendors small patches to `gpui-component` and `gpui-base` in `vendor/`, and those keep their Apache-2.0 licenses.
+[GPUI](https://github.com/zed-industries/zed) and [gpui-component](https://github.com/longbridge/gpui-component) for the UI, [sqlx](https://github.com/launchbadge/sqlx) and a native driver per engine, [russh](https://github.com/warp-tech/russh) for SSH tunnels, and [tree-sitter](https://tree-sitter.github.io) for SQL highlighting. Ramen vendors small patches to `gpui-component` and `gpui-base` in `vendor/`, and those keep their Apache-2.0 licenses.

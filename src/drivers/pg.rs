@@ -524,11 +524,11 @@ mod tests {
     #[test]
     fn live_postgres_scratch_and_cockroach() {
         if live::reachable(55432) {
-            // tusk_scratch is the table tests may write to (seed data stays untouched).
+            // ramen_scratch is the table tests may write to (seed data stays untouched).
             live::exercise(
-                live::conn(Engine::Postgres, 55432, "tusk", "tusk_dev"),
-                "tusk",
-                "tusk_scratch",
+                live::conn(Engine::Postgres, 55432, "ramen", "ramen_dev"),
+                "ramen",
+                "ramen_scratch",
                 "status",
             );
         }

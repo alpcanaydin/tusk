@@ -288,7 +288,7 @@ pub struct PopupMenu {
     /// change where actions are dispatched: they still bubble from the menu's
     /// own focus path (through the trigger element's ancestors).
     pub(crate) previous_focus_handle: Option<FocusHandle>,
-    /// Tusk patch: hover intent. While a submenu is open, a row only takes
+    /// Ramen patch: hover intent. While a submenu is open, a row only takes
     /// over after the pointer rests on it, so crossing a neighbour on the
     /// way into the submenu doesn't switch it. `(row, generation)`.
     hover_intent: Option<(usize, u64)>,
@@ -1076,7 +1076,7 @@ impl PopupMenu {
             {
                 window.focus(handle, cx);
             } else if self.focus_handle.contains_focused(window, cx) {
-                // Tusk patch: nothing to go back to (the menu was opened on
+                // Ramen patch: nothing to go back to (the menu was opened on
                 // an unfocusable row) — don't leave focus on the closed menu,
                 // or the window's shortcuts and typing go nowhere. With
                 // nothing focused the app view takes focus back.
@@ -1291,7 +1291,7 @@ impl PopupMenu {
                 .border_b(px(2.))
                 .border_color(cx.theme().border)
                 .disabled(true),
-            // Tusk patch: section labels sit flush left (no icon column).
+            // Ramen patch: section labels sit flush left (no icon column).
             PopupMenuItem::Label(label) => this.disabled(true).cursor_default().child(
                 h_flex()
                     .cursor_default()

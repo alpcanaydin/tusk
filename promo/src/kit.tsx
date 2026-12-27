@@ -1,4 +1,4 @@
-// Shared building blocks for the Tusk launch video: backdrop, an app
+// Shared building blocks for the Ramen launch video: backdrop, an app
 // window with a keyframed camera, captions that sit next to the action.
 import React from "react";
 import {
@@ -17,7 +17,7 @@ import { loadFont as loadMono } from "@remotion/google-fonts/JetBrainsMono";
 export const { fontFamily: SANS } = loadInter("normal", { weights: ["400", "600", "700", "800"], subsets: ["latin"] });
 export const { fontFamily: MONO } = loadMono("normal", { weights: ["500"], subsets: ["latin"] });
 
-export const ACCENT = "#8B7CF6"; // Tusk's violet accent
+export const ACCENT = "#8B7CF6"; // Ramen's violet accent
 const EASE = Easing.bezier(0.16, 1, 0.3, 1);
 
 export const Backdrop: React.FC = () => {

@@ -9,7 +9,8 @@ use smallvec::smallvec;
 #[allow(dead_code)] // Key lands with PK badges next
 pub enum DbIcon {
     Database,
-    Postgres,
+    /// The app's own logo.
+    App,
     Table,
     View,
     Sql,
@@ -37,7 +38,7 @@ macro_rules! icon_static {
 }
 
 icon_static!(DATABASE, "../assets/icons/database.png");
-icon_static!(POSTGRES, "../assets/icons/postgresql.png");
+icon_static!(APP, "../assets/icon/logo-256.png");
 icon_static!(TABLE, "../assets/icons/table_grid.png");
 icon_static!(VIEW, "../assets/icons/view_grid.png");
 icon_static!(SQL, "../assets/icons/sql.png");
@@ -51,7 +52,7 @@ impl DbIcon {
     fn image(self) -> Arc<RenderImage> {
         match self {
             DbIcon::Database => DATABASE.clone(),
-            DbIcon::Postgres => POSTGRES.clone(),
+            DbIcon::App => APP.clone(),
             DbIcon::Table => TABLE.clone(),
             DbIcon::View => VIEW.clone(),
             DbIcon::Sql => SQL.clone(),

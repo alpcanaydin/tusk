@@ -5,7 +5,7 @@
 #   scripts/bundle-pgtools.sh <dest>      (needs `brew install libpq`)
 set -euo pipefail
 dest="$1"
-src="${TUSK_PGTOOLS_SRC:-$(brew --prefix libpq)/bin}"
+src="${RAMEN_PGTOOLS_SRC:-$(brew --prefix libpq)/bin}"
 mkdir -p "$dest/bin" "$dest/lib"
 queue=()
 for t in pg_dump pg_restore psql; do

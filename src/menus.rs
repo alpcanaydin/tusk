@@ -7,7 +7,7 @@ use gpui_kit::*;
 use crate::actions::*;
 use crate::tr;
 
-const REPO: &str = "https://github.com/alpcanaydin/tusk";
+const REPO: &str = "https://github.com/reyzai/ramen";
 
 /// Window-menu commands act on the key window (a main or a secondary one).
 /// On macOS they go through AppKit's own responder actions, the path the
@@ -99,7 +99,7 @@ pub fn refresh(cx: &mut App) {
         TogglePalette,
     ));
     cx.set_menus([
-        Menu::new("Tusk").items(app_menu.into_iter().chain([
+        Menu::new("Ramen").items(app_menu.into_iter().chain([
             MenuItem::separator(),
             MenuItem::action(tr!("menu.app.hide"), HideApp),
             MenuItem::action(tr!("menu.app.quit"), Quit),

@@ -919,24 +919,24 @@ mod tests {
         c.options
             .insert("endpoint".into(), "http://127.0.0.1:38000".into());
         c.options.insert("region".into(), "us-east-1".into());
-        c.options.insert("access_key".into(), "tusk".into());
+        c.options.insert("access_key".into(), "ramen".into());
         let rt = crate::db::runtime();
-        let db = rt.block_on(super::connect(&c, "tusk".into())).unwrap();
+        let db = rt.block_on(super::connect(&c, "ramen".into())).unwrap();
         let d = db.driver();
         let dy = super::Dynamo {
             endpoint: "http://127.0.0.1:38000".into(),
             region: "us-east-1".into(),
-            access_key: "tusk".into(),
-            secret: "tusk".into(),
+            access_key: "ramen".into(),
+            secret: "ramen".into(),
             token: None,
             shapes: Default::default(),
         };
-        rt.block_on(dy.call("DeleteTable", json!({"TableName": "tusk_scratch_people"})))
+        rt.block_on(dy.call("DeleteTable", json!({"TableName": "ramen_scratch_people"})))
             .ok();
         rt.block_on(dy.call(
             "CreateTable",
             json!({
-                "TableName": "tusk_scratch_people",
+                "TableName": "ramen_scratch_people",
                 "AttributeDefinitions": [{"AttributeName": "team", "AttributeType": "S"}, {"AttributeName": "id", "AttributeType": "N"}],
                 "KeySchema": [{"AttributeName": "team", "KeyType": "HASH"}, {"AttributeName": "id", "KeyType": "RANGE"}],
                 "BillingMode": "PAY_PER_REQUEST"
@@ -944,9 +944,9 @@ mod tests {
         ))
         .unwrap();
         rt.block_on(d.exec(
-            "INSERT INTO \"tusk_scratch_people\" VALUE {'team': 'a', 'id': 1, 'email': 'a@x', 'tags': ['x']};
-             INSERT INTO \"tusk_scratch_people\" VALUE {'team': 'a', 'id': 2, 'email': 'b@x', 'age': 30};
-             INSERT INTO \"tusk_scratch_people\" VALUE {'team': 'b', 'id': 1, 'email': 'c@y'}"
+            "INSERT INTO \"ramen_scratch_people\" VALUE {'team': 'a', 'id': 1, 'email': 'a@x', 'tags': ['x']};
+             INSERT INTO \"ramen_scratch_people\" VALUE {'team': 'a', 'id': 2, 'email': 'b@x', 'age': 30};
+             INSERT INTO \"ramen_scratch_people\" VALUE {'team': 'b', 'id': 1, 'email': 'c@y'}"
                 .into(),
         ))
         .unwrap();
@@ -954,16 +954,16 @@ mod tests {
             rt.block_on(d.objects("us-east-1".into()))
                 .unwrap()
                 .tables
-                .contains(&"tusk_scratch_people".to_string())
+                .contains(&"ramen_scratch_people".to_string())
         );
         let cols = rt
-            .block_on(d.columns("us-east-1".into(), "tusk_scratch_people".into()))
+            .block_on(d.columns("us-east-1".into(), "ramen_scratch_people".into()))
             .unwrap();
         let names: Vec<&str> = cols.iter().map(|c| c.name.as_str()).collect();
         assert_eq!(names, ["team", "id", "age", "email", "tags"]);
         assert!(cols[0].is_pk && cols[1].is_pk);
         assert_eq!(cols[2].pg_type, "numeric");
-        let table = || "tusk_scratch_people".to_string();
+        let table = || "ramen_scratch_people".to_string();
         assert_eq!(
             rt.block_on(d.count("us-east-1".into(), table(), None))
                 .unwrap(),
@@ -1011,14 +1011,14 @@ mod tests {
             params: p.iter().map(|v| v.map(str::to_string)).collect(),
         };
         rt.block_on(d.batch(vec![
-            st(r#"UPDATE "tusk_scratch_people" SET "age" = ?, "tags" = ? WHERE "team" = ? AND "id" = ?"#, &[Some("31"), Some(r#"["y"]"#), Some("a"), Some("2")]),
-            st(r#"DELETE FROM "tusk_scratch_people" WHERE "team" = ? AND "id" = ?"#, &[Some("b"), Some("1")]),
-            st(r#"INSERT INTO "tusk_scratch_people" ("team", "id", "email") VALUES (?, ?, ?)"#, &[Some("c"), Some("7"), Some("d@x")]),
+            st(r#"UPDATE "ramen_scratch_people" SET "age" = ?, "tags" = ? WHERE "team" = ? AND "id" = ?"#, &[Some("31"), Some(r#"["y"]"#), Some("a"), Some("2")]),
+            st(r#"DELETE FROM "ramen_scratch_people" WHERE "team" = ? AND "id" = ?"#, &[Some("b"), Some("1")]),
+            st(r#"INSERT INTO "ramen_scratch_people" ("team", "id", "email") VALUES (?, ?, ?)"#, &[Some("c"), Some("7"), Some("d@x")]),
         ]))
         .unwrap();
         let r = rt
             .block_on(d.query_rows(
-                "SELECT * FROM \"tusk_scratch_people\" WHERE team = 'a' AND id = 2".into(),
+                "SELECT * FROM \"ramen_scratch_people\" WHERE team = 'a' AND id = 2".into(),
                 5,
             ))
             .unwrap();
@@ -1034,7 +1034,7 @@ mod tests {
         let ix = rt.block_on(d.indexes("us-east-1".into(), table())).unwrap();
         assert_eq!(ix[0].columns, "team, id");
         // A PartiQL result edits in place.
-        let q = r#"SELECT * FROM "tusk_scratch_people" WHERE team = 'a' AND id = 2"#;
+        let q = r#"SELECT * FROM "ramen_scratch_people" WHERE team = 'a' AND id = 2"#;
         let rows = rt.block_on(d.query_rows(q.into(), 10)).unwrap();
         let cols = crate::sql::infer_columns(&rows);
         let names: Vec<String> = cols.iter().map(|c| c.name.clone()).collect();
@@ -1058,7 +1058,7 @@ mod tests {
             .unwrap();
         let r = rt.block_on(d.query_rows(q.into(), 10)).unwrap();
         assert_eq!(r[0]["email"], "edited@x");
-        rt.block_on(dy.call("DeleteTable", json!({"TableName": "tusk_scratch_people"})))
+        rt.block_on(dy.call("DeleteTable", json!({"TableName": "ramen_scratch_people"})))
             .unwrap();
     }
 }

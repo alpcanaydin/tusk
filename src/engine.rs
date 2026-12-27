@@ -1,4 +1,4 @@
-//! Database engines Tusk connects to: what each one is called, how its
+//! Database engines Ramen connects to: what each one is called, how its
 //! connection form looks, which SQL dialect it speaks and which workspace
 //! features it supports.
 

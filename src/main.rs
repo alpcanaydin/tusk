@@ -35,6 +35,7 @@ mod i18n;
 mod icons;
 mod indexes;
 mod kbd;
+mod legacy;
 mod lsp;
 mod mcp_bridge;
 mod menus;
@@ -77,6 +78,7 @@ fn main() {
         }
         return;
     }
+    legacy::rename_bundle();
     #[cfg(target_os = "linux")]
     settings::apply_gpu_preference();
     let app = gpui_kit::application().with_assets(AllAssets);
@@ -115,9 +117,9 @@ fn main() {
     });
 }
 
-/// `TUSK_BACKGROUND=1`: never activate the app or focus new windows.
+/// `RAMEN_BACKGROUND=1`: never activate the app or focus new windows.
 pub fn background() -> bool {
-    std::env::var_os("TUSK_BACKGROUND").is_some()
+    std::env::var_os("RAMEN_BACKGROUND").is_some()
 }
 
 fn open_main_window(cx: &mut App, auto_connect: bool) {
@@ -135,7 +137,7 @@ fn open_main_window(cx: &mut App, auto_connect: bool) {
                 .next()
                 .unwrap_or_else(db::dev_default);
             let form = conn::ConnectionForm::new(window, cx, &initial);
-            // Built once for the app's life; `TuskApp::sync_localized_placeholders`
+            // Built once for the app's life; `RamenApp::sync_localized_placeholders`
             // re-translates them when the language switches.
             let filter = cx.new(|cx| {
                 gpui_kit::component::input::InputState::new(window, cx)
@@ -150,8 +152,8 @@ fn open_main_window(cx: &mut App, auto_connect: bool) {
                     .placeholder(crate::tr!("history.search_ph"))
             });
             let view =
-                cx.new(|cx| app::TuskApp::new(form, filter, conn_search, history_search, cx));
-            cx.set_global(app::TuskHandle(view.clone()));
+                cx.new(|cx| app::RamenApp::new(form, filter, conn_search, history_search, cx));
+            cx.set_global(app::RamenHandle(view.clone()));
             view.read(cx).focus_handle().focus(window, cx);
             // Red traffic light in a workspace = leave it: the
             // window stays and shows the welcome screen. On the welcome screen

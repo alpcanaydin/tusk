@@ -1,8 +1,8 @@
 {
   "fill": {
     "linear-gradient": [
-      "extended-srgb:0.17647,0.21176,0.30588,1.00000",
-      "extended-srgb:0.08627,0.10196,0.15294,1.00000"
+      "extended-srgb:0.96863,0.69020,0.29020,1.00000",
+      "extended-srgb:0.81176,0.43529,0.07059,1.00000"
     ],
     "orientation": {
       "start": {
@@ -21,8 +21,8 @@
         {
           "glass": false,
           "hidden": false,
-          "image-name": "elephant.svg",
-          "name": "elephant",
+          "image-name": "bowl.svg",
+          "name": "bowl",
           "position": {
             "scale": 1.0,
             "translation-in-points": [

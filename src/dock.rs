@@ -1,5 +1,5 @@
 //! Dock icon for the bare dev binary (`cargo run` isn't an .app bundle, so
-//! macOS would show a generic icon). A bundled Tusk.app keeps its compiled
+//! macOS would show a generic icon). A bundled Ramen.app keeps its compiled
 //! Icon Composer icon instead.
 
 #[cfg(target_os = "macos")]
@@ -17,7 +17,7 @@ pub fn set_icon() {
     let Some(mtm) = MainThreadMarker::new() else {
         return;
     };
-    let data = NSData::with_bytes(include_bytes!("../assets/icon/tusk-1024.png"));
+    let data = NSData::with_bytes(include_bytes!("../assets/icon/ramen-1024.png"));
     let Some(image) = NSImage::initWithData(NSImage::alloc(), &data) else {
         return;
     };
@@ -29,11 +29,11 @@ pub fn set_icon() {
 pub fn set_icon() {}
 
 /// The bold app-menu title comes from the process name; the dev binary is
-/// `tusk`, the bundle says "Tusk" (CFBundleName). Call before the app runs.
+/// `ramen`, the bundle says "Ramen" (CFBundleName). Call before the app runs.
 #[cfg(target_os = "macos")]
 pub fn set_process_name() {
     use objc2_foundation::{NSProcessInfo, NSString};
-    NSProcessInfo::processInfo().setProcessName(&NSString::from_str("Tusk"));
+    NSProcessInfo::processInfo().setProcessName(&NSString::from_str("Ramen"));
 }
 
 #[cfg(not(target_os = "macos"))]

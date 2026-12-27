@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Ramen</title>
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7b04a"/>
+      <stop offset="1" stop-color="#cf6f12"/>
+    </linearGradient>
+    <clipPath id="egg"><path d="M252 104c0-24 37-42 83-42s83 18 83 42v190H252z"/></clipPath>
+    <clipPath id="rim"><path d="M0 0h512v237H0z"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#ground)"/>
+  <!-- noodles -->
+  <path d="M96 226c0-62 76-62 76 0M134 226c0-88 84-88 84 0" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="26"/>
+  <!-- the soft-boiled egg is a database: its yolk is the top of the cylinder -->
+  <g clip-path="url(#rim)">
+    <g transform="rotate(8 335 160)" clip-path="url(#egg)">
+      <path fill="#fff" d="M252 104c0-24 37-42 83-42s83 18 83 42v190H252z"/>
+      <ellipse cx="335" cy="104" rx="54" ry="20" fill="#cf6f12"/>
+      <path d="M246 140c14 20 50 31 89 31s75-11 89-31M246 183c14 20 50 31 89 31s75-11 89-31" fill="none" stroke="#cf6f12" stroke-width="12"/>
+    </g>
+  </g>
+  <!-- bowl: the same shape and face as Udon -->
+  <path fill="#fff" d="M84 252h344c10 0 18 8 17 18-6 70-46 120-103 142v10c0 9-7 16-16 16H186c-9 0-16-7-16-16v-10C113 390 73 340 67 270c-1-10 7-18 17-18z"/>
+  <g fill="#cf6f12">
+    <circle cx="206" cy="318" r="15"/>
+    <circle cx="306" cy="318" r="15"/>
+  </g>
+  <path d="M232 340c10 16 38 16 48 0" fill="none" stroke="#cf6f12" stroke-linecap="round" stroke-width="13"/>
+</svg>

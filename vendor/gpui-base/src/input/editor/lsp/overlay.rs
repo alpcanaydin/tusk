@@ -150,7 +150,7 @@ impl InputBaseState<EditorMode> {
     }
 
     pub fn dismiss_completion_overlay(&mut self, cx: &mut Context<Self>) {
-        // Tusk patch: forget where this completion started, so the next one
+        // Ramen patch: forget where this completion started, so the next one
         // doesn't reuse it.
         self.extras
             .context_menu_content
@@ -192,12 +192,12 @@ impl InputBaseState<EditorMode> {
                 }
             }
         } else if let Some(insert_text) = item.insert_text.as_ref() {
-            // Tusk patch: like the label, `insertText` replaces the word being
+            // Ramen patch: like the label, `insertText` replaces the word being
             // typed (LSP leaves that range to the client); upstream inserted it
             // after the prefix, so "pro" + "products" became "proproducts".
             new_text.clone_from(insert_text);
         }
-        // Tusk patch: snippets (`fn(${1:a}, ${2:b})`) were inserted raw.
+        // Ramen patch: snippets (`fn(${1:a}, ${2:b})`) were inserted raw.
         // Expand them to plain text and put the caret on the first tab stop
         // (its default selected).
         let mut stop = None;
@@ -237,7 +237,7 @@ impl InputBaseState<EditorMode> {
     }
 }
 
-/// Tusk patch: an LSP snippet as plain text plus the byte range of its first
+/// Ramen patch: an LSP snippet as plain text plus the byte range of its first
 /// tab stop (`$1` / `${1:default}`, else `$0`) — `None` when it has none.
 /// `${n|a,b|}` choices keep their first option; `\$`, `\}` and `\\` unescape.
 pub fn expand_snippet(snippet: &str) -> (String, Option<Range<usize>>) {

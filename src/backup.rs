@@ -50,8 +50,8 @@ pub const RESTORE_OPTIONS: [&str; 7] = [
 // ---------------------------------------------------------------------------
 
 /// Folders that may hold the PostgreSQL client tools: the copy bundled in
-/// Tusk.app first (`Contents/Resources/pgtools/bin`, relocatable, no
-/// Homebrew needed), then `$TUSK_PG_BIN`, PATH and the usual install places
+/// Ramen.app first (`Contents/Resources/pgtools/bin`, relocatable, no
+/// Homebrew needed), then `$RAMEN_PG_BIN`, PATH and the usual install places
 /// (GUI apps don't get the shell's PATH).
 fn tool_dirs() -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = Vec::new();
@@ -66,7 +66,7 @@ fn tool_dirs() -> Vec<PathBuf> {
     {
         dirs.push(dir.join("pgtools/bin"));
     }
-    if let Some(d) = std::env::var_os("TUSK_PG_BIN") {
+    if let Some(d) = crate::legacy::env("PG_BIN") {
         dirs.push(PathBuf::from(d));
     }
     if let Some(path) = std::env::var_os("PATH") {
@@ -282,7 +282,7 @@ fn gunzip_to_temp(path: &Path) -> Result<PathBuf, String> {
         .file_stem()
         .map(|s| s.to_string_lossy().to_string())
         .unwrap_or_else(|| "restore".into());
-    let out_path = std::env::temp_dir().join(format!("tusk-{}-{stem}", std::process::id()));
+    let out_path = std::env::temp_dir().join(format!("ramen-{}-{stem}", std::process::id()));
     let run = || -> std::io::Result<()> {
         let mut dec = flate2::read::MultiGzDecoder::new(std::fs::File::open(path)?);
         let mut out = std::fs::File::create(&out_path)?;
@@ -1357,7 +1357,7 @@ mod tests {
 
     #[test]
     fn gzip_round_trip() {
-        let src = std::env::temp_dir().join(format!("tusk-gz-test-{}.sql", std::process::id()));
+        let src = std::env::temp_dir().join(format!("ramen-gz-test-{}.sql", std::process::id()));
         let body = "SELECT 1;\n".repeat(1000);
         std::fs::write(&src, &body).unwrap();
         let gz = gzip_file(&src).unwrap();
@@ -1423,11 +1423,11 @@ mod live_tests {
         let ep = Endpoint {
             host: "127.0.0.1".into(),
             port: 55432,
-            user: "tusk".into(),
-            password: "tusk".into(),
+            user: "ramen".into(),
+            password: "ramen".into(),
             ssl: crate::db::SslMode::Disable,
         };
-        let file = std::env::temp_dir().join(format!("tusk-rt-{}.dump", std::process::id()));
+        let file = std::env::temp_dir().join(format!("ramen-rt-{}.dump", std::process::id()));
         let f = file.display().to_string();
         let args: Vec<String> = [
             "--format=custom",
@@ -1439,7 +1439,7 @@ mod live_tests {
         ]
         .map(String::from)
         .to_vec();
-        if run_tool(&t.dir, "pg_dump", &ep, "tusk_dev", &args).is_err() {
+        if run_tool(&t.dir, "pg_dump", &ep, "ramen_dev", &args).is_err() {
             return; // no database running
         }
         assert!(
@@ -1451,22 +1451,22 @@ mod live_tests {
             &t.dir,
             "psql",
             &ep,
-            "tusk_dev",
-            &["-c".into(), "DROP DATABASE IF EXISTS tusk_rt".into()],
+            "ramen_dev",
+            &["-c".into(), "DROP DATABASE IF EXISTS ramen_rt".into()],
         );
         run_tool(
             &t.dir,
             "psql",
             &ep,
-            "tusk_dev",
-            &["-c".into(), "CREATE DATABASE tusk_rt".into()],
+            "ramen_dev",
+            &["-c".into(), "CREATE DATABASE ramen_rt".into()],
         )
         .unwrap();
         let r = run_tool(
             &t.dir,
             "pg_restore",
             &ep,
-            "tusk_rt",
+            "ramen_rt",
             &[
                 "--no-owner".into(),
                 "--single-transaction".into(),
@@ -1478,8 +1478,8 @@ mod live_tests {
             &t.dir,
             "psql",
             &ep,
-            "tusk_dev",
-            &["-c".into(), "DROP DATABASE IF EXISTS tusk_rt".into()],
+            "ramen_dev",
+            &["-c".into(), "DROP DATABASE IF EXISTS ramen_rt".into()],
         );
         let _ = std::fs::remove_file(&file);
         r.unwrap();

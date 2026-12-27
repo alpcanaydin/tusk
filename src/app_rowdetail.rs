@@ -179,7 +179,7 @@ fn field_text(v: &Option<serde_json::Value>, pg_type: &str) -> String {
     }
 }
 
-impl TuskApp {
+impl RamenApp {
     pub(super) fn toggle_row_detail(&mut self, cx: &mut Context<Self>) {
         self.row_panel.open = !self.row_panel.open;
         // One right-side panel at a time.

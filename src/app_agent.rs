@@ -1,5 +1,5 @@
 //! The AI panel (right side, status-bar sparkles / ⌘L): a chat with an ACP
-//! agent that knows the open database through Tusk's MCP tools and hands
+//! agent that knows the open database through Ramen's MCP tools and hands
 //! its SQL to the user in a query tab — running it stays with the user.
 //! Child module of `app`.
 
@@ -53,8 +53,8 @@ pub struct AiPanel {
     _tasks: Vec<Task<()>>,
 }
 
-fn with_app(cx: &mut App, f: impl FnOnce(&mut TuskApp, &mut Context<TuskApp>)) {
-    let view = cx.global::<TuskHandle>().0.clone();
+fn with_app(cx: &mut App, f: impl FnOnce(&mut RamenApp, &mut Context<RamenApp>)) {
+    let view = cx.global::<RamenHandle>().0.clone();
     view.update(cx, f);
 }
 
@@ -110,8 +110,8 @@ fn kind_icon(kind: &str) -> IconName {
     }
 }
 
-/// `mcp__tusk__open_sql_tab` / `tusk/open_sql_tab` / … → the tool name.
-fn tusk_tool(title: &str) -> Option<&'static str> {
+/// `mcp__ramen__open_sql_tab` / `ramen/open_sql_tab` / … → the tool name.
+fn ramen_tool(title: &str) -> Option<&'static str> {
     [
         "open_sql_tab",
         "replace_active_query",
@@ -124,7 +124,7 @@ fn tusk_tool(title: &str) -> Option<&'static str> {
     .find(|t| title.contains(t))
 }
 
-impl TuskApp {
+impl RamenApp {
     fn ai_width(&self) -> f32 {
         if self.ai.width < MIN_W {
             440.
@@ -458,8 +458,8 @@ impl TuskApp {
     /// The database context sent with every prompt.
     fn ai_context(&self, cx: &App) -> Vec<Value> {
         let mut text = String::from(
-            "You are the assistant inside Tusk, a PostgreSQL client. The user works with the \
-             database below. Use the `tusk` MCP tools to look at it (get_context, list_tables, \
+            "You are the assistant inside Ramen, a PostgreSQL client. The user works with the \
+             database below. Use the `ramen` MCP tools to look at it (get_context, list_tables, \
              describe_table, get_active_query). When the user wants SQL, write it with \
              `open_sql_tab` (or `replace_active_query` to change the query they have open) — \
              never run SQL yourself, the user reviews and runs it. Keep replies short.\n\n",
@@ -478,7 +478,7 @@ impl TuskApp {
                     ));
                 }
             }
-            None => text.push_str("No database is connected in Tusk right now.\n"),
+            None => text.push_str("No database is connected in Ramen right now.\n"),
         }
         match self.active_tab.and_then(|ix| self.tabs.get(ix)) {
             Some(WorkspaceTab::Grid(g)) => {
@@ -527,7 +527,7 @@ impl TuskApp {
             context.push(json!({
                 "type": "resource",
                 "resource": {
-                    "uri": format!("tusk://attachment/{i}"),
+                    "uri": format!("ramen://attachment/{i}"),
                     "mimeType": if a.lang == "json" { "application/json" } else { "text/x-sql" },
                     "text": format!("{}:\n```{}\n{}\n```", a.label, a.lang, a.text)
                 }
@@ -585,7 +585,7 @@ impl TuskApp {
                     context.push(json!({
                         "type": "resource",
                         "resource": {
-                            "uri": format!("tusk://table/{schema}/{name}"),
+                            "uri": format!("ramen://table/{schema}/{name}"),
                             "mimeType": "text/x-sql",
                             "text": ddl
                         }
@@ -683,7 +683,7 @@ impl TuskApp {
                     return;
                 };
                 if !connected {
-                    let _ = reply.send(Err("No database connection is open in Tusk.".into()));
+                    let _ = reply.send(Err("No database connection is open in Ramen.".into()));
                     return;
                 }
                 let replace = name == "replace_active_query"
@@ -1071,7 +1071,8 @@ impl TuskApp {
                             this.ai.history_open = false;
                             if let Some(t) = &this.ai.thread {
                                 let (id, title) = (s.id.clone(), s.title.clone());
-                                t.update(cx, |t, cx| t.open_session(id, title, cx));
+                                let cwd = s.cwd.clone();
+                                t.update(cx, |t, cx| t.open_session(id, title, cwd, cx));
                             }
                             cx.notify();
                         }))
@@ -1445,7 +1446,7 @@ impl TuskApp {
                         .open(is_open)
                         .on_open_change(move |open, window, cx| {
                             let (oid, opts, cur) = (oid.clone(), opts.clone(), cur.clone());
-                            let view = cx.global::<TuskHandle>().0.clone();
+                            let view = cx.global::<RamenHandle>().0.clone();
                             let open = *open;
                             view.update(cx, |app, cx| {
                                 if open {
@@ -1780,7 +1781,7 @@ fn render_entry(
                     .py_2()
                     .text_size(ui)
                     .text_color(fg)
-                    // A resumed chat replays the prompt with Tusk's context.
+                    // A resumed chat replays the prompt with Ramen's context.
                     .child(crate::agent::strip_injected_context(text)),
             )
             .into_any_element(),
@@ -1806,7 +1807,7 @@ fn render_entry(
                                     .tooltip(tr!("agent.tool.open_in_tab"))
                                     .on_click(move |_, window, cx| {
                                         let sql = sql.clone();
-                                        let view = cx.global::<TuskHandle>().0.clone();
+                                        let view = cx.global::<RamenHandle>().0.clone();
                                         view.update(cx, |app, cx| {
                                             if app.pool.is_some() {
                                                 app.open_sql_tab_with(Some(sql), window, cx);
@@ -1888,8 +1889,8 @@ fn render_entry(
                 "failed" => (Some(IconName::CircleX), t.red),
                 _ => (Some(IconName::LoaderCircle), muted),
             };
-            let tusk = tusk_tool(&tc.title);
-            let title = match tusk {
+            let ramen = ramen_tool(&tc.title);
+            let title = match ramen {
                 Some("open_sql_tab") => tr!("agent.tool.wrote_query"),
                 Some("replace_active_query") => tr!("agent.tool.updated_query"),
                 Some("get_context") => tr!("agent.tool.saw_context"),
@@ -1909,7 +1910,7 @@ fn render_entry(
             let tool_id = tc.id.clone();
             let mut body: Vec<AnyElement> = Vec::new();
             if expanded {
-                if let Some(sql) = tc.raw_input["sql"].as_str().filter(|_| tusk.is_some()) {
+                if let Some(sql) = tc.raw_input["sql"].as_str().filter(|_| ramen.is_some()) {
                     body.push(code_box(sql, &t));
                 }
                 for c in &tc.content {
@@ -1991,7 +1992,7 @@ fn render_entry(
                         }
                     }
                 }
-                if tc.content.is_empty() && tusk.is_none() && !tc.raw_input.is_null() {
+                if tc.content.is_empty() && ramen.is_none() && !tc.raw_input.is_null() {
                     let raw = serde_json::to_string_pretty(&tc.raw_input).unwrap_or_default();
                     body.push(code_box(&raw.chars().take(3000).collect::<String>(), &t));
                 }
@@ -2040,7 +2041,7 @@ fn render_entry(
                             .text_color(muted)
                             .hover(|d| d.text_color(fg))
                             .child(
-                                Icon::new(if tusk.is_some() {
+                                Icon::new(if ramen.is_some() {
                                     IconName::Database
                                 } else {
                                     kind_icon(&tc.kind)
@@ -2206,7 +2207,7 @@ impl OptionPicker {
         if let Some(t) = self.thread.upgrade() {
             t.update(cx, |t, cx| t.set_config(&id, json!(value), true, cx));
         }
-        let view = cx.global::<TuskHandle>().0.clone();
+        let view = cx.global::<RamenHandle>().0.clone();
         view.update(cx, |app, cx| {
             app.ai.open_picker = None;
             cx.notify();

@@ -301,8 +301,8 @@ pub fn initialize_params() -> Value {
             "auth": { "terminal": true }
         },
         "clientInfo": {
-            "name": "tusk",
-            "title": "Tusk",
+            "name": "ramen",
+            "title": "Ramen",
             "version": env!("CARGO_PKG_VERSION")
         }
     })

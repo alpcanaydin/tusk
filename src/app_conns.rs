@@ -16,7 +16,7 @@ use gpui_kit::component::menu::PopupMenu;
 use super::*;
 use crate::dialog::ConnDialog;
 
-impl TuskApp {
+impl RamenApp {
     /// Indexes of the profiles actually connected to, most recent first
     /// (imported or never-used profiles aren't "recent").
     pub(super) fn recent_indexes(&self) -> Vec<usize> {
@@ -151,7 +151,7 @@ impl TuskApp {
             if !answer.await {
                 return;
             }
-            let _ = weak.update(cx, |this: &mut TuskApp, cx| {
+            let _ = weak.update(cx, |this: &mut RamenApp, cx| {
                 if let Some(pos) = this.form.saved.iter().position(|c| c.name == name) {
                     this.form.saved.remove(pos);
                     db::delete_secrets(&name);
@@ -174,7 +174,7 @@ impl TuskApp {
     }
 
     /// One connection row: name + inline colored `(tag)` · `host : database`
-    /// underneath. No DB badge — Tusk only speaks PostgreSQL.
+    /// underneath. No DB badge — Ramen only speaks PostgreSQL.
     pub(super) fn connection_row(
         &self,
         id: impl Into<ElementId>,
@@ -257,23 +257,23 @@ impl TuskApp {
         window: &mut Window,
         cx: &mut App,
     ) -> PopupMenu {
-        let call = |f: fn(&mut TuskApp, usize, &mut Window, &mut Context<TuskApp>)| {
+        let call = |f: fn(&mut RamenApp, usize, &mut Window, &mut Context<RamenApp>)| {
             move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
-                let view = cx.global::<TuskHandle>().0.clone();
+                let view = cx.global::<RamenHandle>().0.clone();
                 view.update(cx, |this, cx| f(this, ix, window, cx));
             }
         };
         let move_menu = PopupMenu::build(window, cx, move |mut m, _, _| {
             m = m.item(
                 PopupMenuItem::new(tr!("conn.no_group_item")).on_click(move |_, _, cx| {
-                    let view = cx.global::<TuskHandle>().0.clone();
+                    let view = cx.global::<RamenHandle>().0.clone();
                     view.update(cx, |this, cx| this.move_to_folder(ix, None, cx));
                 }),
             );
             for f in &folders {
                 let go = f.clone();
                 m = m.item(PopupMenuItem::new(f.clone()).on_click(move |_, _, cx| {
-                    let view = cx.global::<TuskHandle>().0.clone();
+                    let view = cx.global::<RamenHandle>().0.clone();
                     view.update(cx, |this, cx| this.move_to_folder(ix, Some(go.clone()), cx));
                 }));
             }
@@ -287,7 +287,7 @@ impl TuskApp {
             )
             .item(
                 PopupMenuItem::new(tr!("conn.group_item")).on_click(|_, window, cx| {
-                    let view = cx.global::<TuskHandle>().0.clone();
+                    let view = cx.global::<RamenHandle>().0.clone();
                     view.update(cx, |this, cx| this.new_group(window, cx));
                 }),
             )
@@ -441,7 +441,7 @@ impl TuskApp {
             .separator()
             .item(
                 PopupMenuItem::new(tr!("conn.rename_group")).on_click(move |_, window, cx| {
-                    let view = cx.global::<TuskHandle>().0.clone();
+                    let view = cx.global::<RamenHandle>().0.clone();
                     view.update(cx, |this, cx| {
                         this.start_group_rename(r.clone(), window, cx)
                     });
@@ -450,7 +450,7 @@ impl TuskApp {
             .item(crate::theme::danger_item(
                 tr!("conn.delete_group"),
                 move |_, _, cx| {
-                    let view = cx.global::<TuskHandle>().0.clone();
+                    let view = cx.global::<RamenHandle>().0.clone();
                     view.update(cx, |this, cx| this.delete_group(d.clone(), cx));
                 },
             ))
@@ -480,7 +480,7 @@ impl TuskApp {
                 )
                 .item(
                     PopupMenuItem::new(tr!("conn.new_group_item")).on_click(|_, window, cx| {
-                        let view = cx.global::<TuskHandle>().0.clone();
+                        let view = cx.global::<RamenHandle>().0.clone();
                         view.update(cx, |this, cx| this.new_group(window, cx));
                     }),
                 )

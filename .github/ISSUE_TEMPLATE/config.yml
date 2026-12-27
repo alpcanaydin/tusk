@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Question or idea
-    url: https://github.com/alpcanaydin/tusk/discussions
+    url: https://github.com/reyzai/ramen/discussions
     about: Ask a question or talk through an idea before it becomes an issue.
   - name: Security vulnerability
-    url: https://github.com/alpcanaydin/tusk/security/advisories/new
+    url: https://github.com/reyzai/ramen/security/advisories/new
     about: Report it privately. Please don't open a public issue.

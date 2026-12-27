@@ -859,11 +859,11 @@ mod tests {
         let Some(zip) = std::env::var_os("ORACLE_TEST_WALLET") else {
             return;
         };
-        let mut c = live::conn(Engine::Oracle, 1, "tusk", "mydb_high");
+        let mut c = live::conn(Engine::Oracle, 1, "ramen", "mydb_high");
         c.options
             .insert("wallet".into(), zip.to_string_lossy().into_owned());
         let open = |c: &db::SavedConnection| {
-            db::runtime().block_on(super::connect(c, c.host.clone(), c.port, "tusk".into()))
+            db::runtime().block_on(super::connect(c, c.host.clone(), c.port, "ramen".into()))
         };
         c.options.insert("wallet_password".into(), "wrong".into());
         assert!(open(&c).is_err());
@@ -886,14 +886,14 @@ mod tests {
         if !live::reachable(31521) {
             return;
         }
-        let c = live::conn(Engine::Oracle, 31521, "tusk", "FREEPDB1");
+        let c = live::conn(Engine::Oracle, 31521, "ramen", "FREEPDB1");
         let rt = crate::db::runtime();
         let db = rt
             .block_on(crate::drivers::connect(
                 &c,
                 c.host.clone(),
                 c.port,
-                "tusk".into(),
+                "ramen".into(),
             ))
             .unwrap();
         let d = db.driver();
@@ -905,7 +905,7 @@ mod tests {
                 .into(),
         ))
         .unwrap();
-        live::exercise(c, "tusk", "PEOPLE", "EMAIL");
+        live::exercise(c, "ramen", "PEOPLE", "EMAIL");
         let rows = rt
             .block_on(d.query_rows("SELECT * FROM people ORDER BY id".into(), 5))
             .unwrap();

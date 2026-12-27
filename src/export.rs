@@ -340,7 +340,7 @@ pub struct ExportWindow {
     busy: bool,
     notice: Option<(bool, String)>,
     /// The last export's file, for "Show in Finder". Revealing it right away
-    /// pulled Finder to the front mid-flow and left Tusk's windows stale.
+    /// pulled Finder to the front mid-flow and left Ramen's windows stale.
     saved: Option<PathBuf>,
 }
 
@@ -1459,7 +1459,7 @@ mod tests {
 
     #[test]
     fn one_file_round_trips() {
-        let dir = std::env::temp_dir().join(format!("tusk-onefile-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ramen-onefile-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let open = |name: &str| {
             let mut c = crate::db::dev_default();
@@ -1491,12 +1491,12 @@ mod tests {
                 &c,
                 c.host.clone(),
                 c.port,
-                "tusk".into(),
+                "ramen".into(),
             ))
             .unwrap()
         };
         let admin = open("mysql");
-        for db in ["tusk_dump_a", "tusk_dump_b"] {
+        for db in ["ramen_dump_a", "ramen_dump_b"] {
             for sql in [
                 format!("DROP DATABASE IF EXISTS {db}"),
                 format!("CREATE DATABASE {db}"),
@@ -1504,11 +1504,11 @@ mod tests {
                 rt.block_on(admin.driver().exec(sql)).unwrap();
             }
         }
-        let file = std::env::temp_dir().join(format!("tusk-dump-{}.sql", std::process::id()));
+        let file = std::env::temp_dir().join(format!("ramen-dump-{}.sql", std::process::id()));
         round_trip(
-            &open("tusk_dump_a"),
-            &open("tusk_dump_b"),
-            ["tusk_dump_a", "tusk_dump_b"],
+            &open("ramen_dump_a"),
+            &open("ramen_dump_b"),
+            ["ramen_dump_a", "ramen_dump_b"],
             &file,
         );
         let _ = std::fs::remove_file(&file);

@@ -3,7 +3,7 @@
 //! Built on gpui-kit's `Command` component (verified:
 //! component-0.6.6/src/command/{command,item,state}.rs). The palette dispatches
 //! nothing by itself here — items carry no `Action`; `on_confirm` maps the
-//! confirmed row back to a `RunFn` through the [`TuskHandle`] global, because
+//! confirmed row back to a `RunFn` through the [`RamenHandle`] global, because
 //! the callback only receives `&mut App`.
 
 use gpui_kit::assets::IconName;
@@ -13,7 +13,7 @@ use gpui_kit::component::theme::ActiveTheme as _;
 use gpui_kit::*;
 
 use crate::actions::*;
-use crate::app::{TableRef, TuskApp, TuskHandle};
+use crate::app::{RamenApp, RamenHandle, TableRef};
 use crate::tr;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -30,11 +30,11 @@ pub enum PaletteMode {
 
 /// What a confirmed palette row runs. Rows that carry an `Action` get a
 /// no-op here (the kit dispatches the action itself and shows its binding).
-pub type RunFn = std::rc::Rc<dyn Fn(&mut TuskApp, &mut Window, &mut Context<TuskApp>)>;
+pub type RunFn = std::rc::Rc<dyn Fn(&mut RamenApp, &mut Window, &mut Context<RamenApp>)>;
 
 /// Snapshot of app state the palette needs to build dynamic rows.
 /// A palette row's action before it is shared (see [`RunFn`]).
-type BoxedRun = Box<dyn Fn(&mut TuskApp, &mut Window, &mut Context<TuskApp>)>;
+type BoxedRun = Box<dyn Fn(&mut RamenApp, &mut Window, &mut Context<RamenApp>)>;
 
 pub struct PaletteContext {
     pub connected: bool,
@@ -61,7 +61,7 @@ pub struct PaletteOverlay {
 }
 
 impl PaletteOverlay {
-    pub fn open(mode: PaletteMode, window: &mut Window, cx: &mut Context<TuskApp>) -> Self {
+    pub fn open(mode: PaletteMode, window: &mut Window, cx: &mut Context<RamenApp>) -> Self {
         let state = cx.new(|cx| CommandState::new(window, cx));
         let handle = state.read(cx).focus_handle(cx);
         handle.focus(window, cx);
@@ -79,7 +79,7 @@ impl PaletteOverlay {
 /// carry their `Action`, so the kit renders the live keybinding next to
 /// them; dynamic rows (switch database / schema / connection) run closures.
 /// Returns (items, runs) in the same order.
-pub fn command_rows(app: &TuskApp) -> (Vec<CommandItem>, Vec<RunFn>) {
+pub fn command_rows(app: &RamenApp) -> (Vec<CommandItem>, Vec<RunFn>) {
     let ctx = app.palette_context();
     let mut items = Vec::new();
     let mut runs: Vec<RunFn> = Vec::new();
@@ -148,7 +148,7 @@ pub fn command_rows(app: &TuskApp) -> (Vec<CommandItem>, Vec<RunFn>) {
             tr!("palette.connection.migrate"),
             IconName::ArrowDownToLine,
             std::rc::Rc::new(
-                |this: &mut TuskApp, w: &mut Window, cx: &mut Context<TuskApp>| {
+                |this: &mut RamenApp, w: &mut Window, cx: &mut Context<RamenApp>| {
                     this.migrate_from_tableplus(w, cx)
                 },
             ),
@@ -162,7 +162,7 @@ pub fn command_rows(app: &TuskApp) -> (Vec<CommandItem>, Vec<RunFn>) {
             tr!("palette.connection.connect_to", name = name),
             IconName::Plug,
             std::rc::Rc::new(
-                move |this: &mut TuskApp, w: &mut Window, cx: &mut Context<TuskApp>| {
+                move |this: &mut RamenApp, w: &mut Window, cx: &mut Context<RamenApp>| {
                     this.palette_switch_connection(ix, w, cx)
                 },
             ),
@@ -516,7 +516,7 @@ pub fn command_rows(app: &TuskApp) -> (Vec<CommandItem>, Vec<RunFn>) {
                 tr!("palette.database.switch_to", name = db),
                 IconName::Database,
                 std::rc::Rc::new(
-                    move |this: &mut TuskApp, w: &mut Window, cx: &mut Context<TuskApp>| {
+                    move |this: &mut RamenApp, w: &mut Window, cx: &mut Context<RamenApp>| {
                         this.switch_database(go.clone(), w, cx)
                     },
                 ),
@@ -531,7 +531,7 @@ pub fn command_rows(app: &TuskApp) -> (Vec<CommandItem>, Vec<RunFn>) {
                 tr!("palette.schema.switch_to", name = schema),
                 IconName::Layers,
                 std::rc::Rc::new(
-                    move |this: &mut TuskApp, _w: &mut Window, cx: &mut Context<TuskApp>| {
+                    move |this: &mut RamenApp, _w: &mut Window, cx: &mut Context<RamenApp>| {
                         this.switch_schema(go.clone(), cx)
                     },
                 ),
@@ -698,7 +698,7 @@ pub fn command_rows(app: &TuskApp) -> (Vec<CommandItem>, Vec<RunFn>) {
                 tr!("palette.theme.apply", name = name, mode = mode),
                 IconName::Palette,
                 std::rc::Rc::new(
-                    move |_: &mut TuskApp, _: &mut Window, cx: &mut Context<TuskApp>| {
+                    move |_: &mut RamenApp, _: &mut Window, cx: &mut Context<RamenApp>| {
                         crate::settings::choose_theme(cx, name)
                     },
                 ),
@@ -724,7 +724,7 @@ pub fn command_rows(app: &TuskApp) -> (Vec<CommandItem>, Vec<RunFn>) {
                 _ => IconName::Moon,
             },
             std::rc::Rc::new(
-                move |_: &mut TuskApp, _: &mut Window, cx: &mut Context<TuskApp>| {
+                move |_: &mut RamenApp, _: &mut Window, cx: &mut Context<RamenApp>| {
                     crate::settings::update(cx, |p| p.appearance = mode)
                 },
             ),
@@ -743,7 +743,7 @@ pub fn command_rows(app: &TuskApp) -> (Vec<CommandItem>, Vec<RunFn>) {
                 .action(action),
         );
         runs.push(std::rc::Rc::new(
-            |_: &mut TuskApp, _: &mut Window, _: &mut Context<TuskApp>| {},
+            |_: &mut RamenApp, _: &mut Window, _: &mut Context<RamenApp>| {},
         ));
     };
     action(
@@ -810,7 +810,7 @@ fn name_items(names: &[String], icon: IconName, current: &str) -> Vec<CommandIte
         .collect()
 }
 
-impl TuskApp {
+impl RamenApp {
     /// Render the floating palette overlay (top-centered,).
     pub fn render_palette(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let overlay = self.palette.as_ref().expect("palette open");
@@ -861,7 +861,7 @@ impl TuskApp {
             .pt(px(48.))
             .items_start()
             .on_mouse_down(MouseButton::Left, |_, window, cx| {
-                let view = cx.global::<TuskHandle>().0.clone();
+                let view = cx.global::<RamenHandle>().0.clone();
                 view.update(cx, |this, cx| this.close_palette(window, cx));
             })
             .flex()
@@ -882,13 +882,13 @@ impl TuskApp {
                             .items(items)
                             .placeholder(placeholder)
                             .on_confirm(|path, window, cx| {
-                                let view = cx.global::<TuskHandle>().0.clone();
+                                let view = cx.global::<RamenHandle>().0.clone();
                                 view.update(cx, |this, cx| {
                                     this.palette_confirm(path.row, window, cx);
                                 });
                             })
                             .on_cancel(|window, cx| {
-                                let view = cx.global::<TuskHandle>().0.clone();
+                                let view = cx.global::<RamenHandle>().0.clone();
                                 view.update(cx, |this, cx| {
                                     this.close_palette(window, cx);
                                 });

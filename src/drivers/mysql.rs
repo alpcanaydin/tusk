@@ -544,7 +544,7 @@ mod tests {
             if live::reachable(port) {
                 live::exercise(
                     live::conn(engine, port, "root", "shop"),
-                    "tusk",
+                    "ramen",
                     "customers",
                     "email",
                 );

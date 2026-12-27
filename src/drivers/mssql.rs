@@ -460,7 +460,7 @@ mod tests {
                 &c,
                 c.host.clone(),
                 c.port,
-                "Tusk_pass123".into(),
+                "Ramen_pass123".into(),
             ))
             .unwrap();
         rt.block_on(db.driver().exec(
@@ -470,7 +470,7 @@ mod tests {
                 .into(),
         ))
         .unwrap();
-        live::exercise(c, "Tusk_pass123", "people", "email");
+        live::exercise(c, "Ramen_pass123", "people", "email");
         let rows = rt
             .block_on(
                 db.driver()

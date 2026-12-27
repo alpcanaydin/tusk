@@ -44,7 +44,7 @@ fn anim(ms: u64) -> Animation {
     Animation::new(Duration::from_millis(ms)).with_easing(ease_out_quint())
 }
 
-impl TuskApp {
+impl RamenApp {
     fn start_migration(&mut self, cx: &mut Context<Self>) {
         let Some(sheet) = self.migrate.as_mut() else {
             return;
@@ -70,7 +70,7 @@ impl TuskApp {
         cx.spawn(async move |weak, cx: &mut AsyncApp| {
             let (mut imported, mut passwords, mut failed) = (0, 0, Vec::new());
             for (i, conn, id) in jobs {
-                let _ = weak.update(cx, |this: &mut TuskApp, cx| {
+                let _ = weak.update(cx, |this: &mut RamenApp, cx| {
                     if let Some(Phase::Importing { current, .. }) =
                         this.migrate.as_mut().map(|m| &mut m.phase)
                     {
@@ -94,7 +94,7 @@ impl TuskApp {
                 cx.background_executor()
                     .timer(Duration::from_millis(420))
                     .await;
-                let _ = weak.update(cx, |this: &mut TuskApp, cx| {
+                let _ = weak.update(cx, |this: &mut RamenApp, cx| {
                     if let Some(Phase::Importing { done, .. }) =
                         this.migrate.as_mut().map(|m| &mut m.phase)
                     {
@@ -116,7 +116,7 @@ impl TuskApp {
             cx.background_executor()
                 .timer(Duration::from_millis(350))
                 .await;
-            let _ = weak.update(cx, |this: &mut TuskApp, cx| {
+            let _ = weak.update(cx, |this: &mut RamenApp, cx| {
                 this.groups = db::load_groups();
                 this.reload_saved_connections(cx);
                 if let Some(m) = this.migrate.as_mut() {
@@ -335,7 +335,7 @@ impl TuskApp {
             .pt_6()
             .pb_4()
             .child(
-                // TablePlus → Tusk: two tiles with an arrow flowing between.
+                // TablePlus → Ramen: two tiles with an arrow flowing between.
                 div()
                     .flex()
                     .items_center()
@@ -384,7 +384,7 @@ impl TuskApp {
                                 |i, delta| i.opacity(0.4 + 0.6 * delta),
                             ),
                     )
-                    .child(DbIcon::Postgres.icon_px(40.)),
+                    .child(DbIcon::App.icon_px(40.)),
             )
             .child(
                 div()

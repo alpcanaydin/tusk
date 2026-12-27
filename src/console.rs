@@ -1,4 +1,4 @@
-//! Query log: every statement Tusk sends (the Console panel, live) and the
+//! Query log: every statement Ramen sends (the Console panel, live) and the
 //! ones the user ran from a SQL tab (History, kept on disk).
 
 use std::sync::Mutex;
@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use serde::{Deserialize, Serialize};
 
-/// Who sent a statement: the user (SQL editor, grid saves) or Tusk itself
+/// Who sent a statement: the user (SQL editor, grid saves) or Ramen itself
 /// (sidebar lists, row counts, metadata).
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum Source {

@@ -12,7 +12,7 @@ static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
     reqwest::Client::builder()
         .timeout(Duration::from_secs(120))
         .connect_timeout(Duration::from_secs(10))
-        .user_agent(concat!("Tusk/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Ramen/", env!("CARGO_PKG_VERSION")))
         .build()
         .expect("http client")
 });

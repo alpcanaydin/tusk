@@ -844,7 +844,7 @@ impl TableDelegate for StructureDelegate {
                             st.focus_handle(cx).focus(window, cx);
                             cx.notify();
                         });
-                        if let Some(app) = cx.try_global::<crate::app::TuskHandle>() {
+                        if let Some(app) = cx.try_global::<crate::app::RamenHandle>() {
                             app.0.clone().update(cx, |_, cx| cx.notify());
                         }
                     },
@@ -857,7 +857,7 @@ impl TableDelegate for StructureDelegate {
                             cx.notify();
                         });
                         // The status bar's pending count lives in the app.
-                        if let Some(app) = cx.try_global::<crate::app::TuskHandle>() {
+                        if let Some(app) = cx.try_global::<crate::app::RamenHandle>() {
                             app.0.clone().update(cx, |_, cx| cx.notify());
                         }
                     };

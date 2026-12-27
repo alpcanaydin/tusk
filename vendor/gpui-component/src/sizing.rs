@@ -226,7 +226,7 @@ impl<T: Styled> StyleSized<T> for T {
         match size {
             Size::XSmall => self.text_xs(),
             Size::Small => self.text_sm(),
-            // Tusk patch: inputs read at 0.875rem at every size.
+            // Ramen patch: inputs read at 0.875rem at every size.
             Size::Medium | Size::Large => self.text_sm(),
             Size::Size(size) => self.text_size(size * 0.875),
         }
@@ -317,7 +317,7 @@ impl<T: Styled> StyleSized<T> for T {
     }
 
     fn button_text_size(self, size: Size) -> Self {
-        // Tusk patch: labels at 0.875rem for every button size (an editor-style
+        // Ramen patch: labels at 0.875rem for every button size (an editor-style
         // scale: the size changes the box, not the label); XSmall one step down.
         match size {
             Size::XSmall => self.text_xs(),

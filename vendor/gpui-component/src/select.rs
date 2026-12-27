@@ -428,7 +428,7 @@ where
         });
     }
 
-    /// Open the menu programmatically (Tusk patch: in-cell editors open
+    /// Open the menu programmatically (Ramen patch: in-cell editors open
     /// straight away on double-click).
     pub fn open_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.set_open(true, cx);
@@ -524,7 +524,7 @@ where
             list.delegate_mut().size = self.state.size;
         });
 
-        // Tusk patch: center the trigger vertically (in-cell editors are
+        // Ramen patch: center the trigger vertically (in-cell editors are
         // taller than the trigger; it used to sit at the top).
         div().size_full().relative().flex().items_center().child(
             div()
@@ -562,7 +562,7 @@ where
                             |this| this.focus_ring_style(window, cx),
                         )
                         .when(allow_open, |this| {
-                            // Tusk patch: pointer cursor on the trigger.
+                            // Ramen patch: pointer cursor on the trigger.
                             this.cursor_pointer().on_click(cx.listener(Self::toggle_menu))
                         })
                         .child(

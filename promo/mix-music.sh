@@ -1,7 +1,7 @@
 #!/bin/bash
 # Lay a music bed under the rendered launch video.
 #   ./mix-music.sh [music file] [video] [start seconds into the music] [music dB under voice]
-#   (defaults: newest file in public/music, out/tusk-launch-v7.mp4, $MUSIC_START or 0, 14)
+#   (defaults: newest file in public/music, out/ramen-launch-v7.mp4, $MUSIC_START or 0, 14)
 # The edit is cut to Bouge-toi from 46.997 s (src/grid.json).
 #
 # The music stays at one constant level the whole way (no ducking), set a
@@ -11,7 +11,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 music="${1:-$(ls -t public/music/* | head -1)}"
-video="${2:-out/tusk-launch-v7.mp4}"
+video="${2:-out/ramen-launch-v7.mp4}"
 start="${3:-${MUSIC_START:-0}}"
 under="${4:-14}"
 fade_in=2

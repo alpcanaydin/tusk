@@ -789,7 +789,7 @@ mod tests {
             return;
         }
         let mut c = live::conn(Engine::BigQuery, 0, "", "");
-        c.options.insert("project".into(), "tusk-test".into());
+        c.options.insert("project".into(), "ramen-test".into());
         c.options.insert("dataset".into(), "shop".into());
         c.options
             .insert("endpoint".into(), "http://127.0.0.1:39050".into());

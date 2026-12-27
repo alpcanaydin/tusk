@@ -4,7 +4,7 @@ use super::*;
 use crate::objects::{ObjKind, Script};
 use crate::tr;
 
-impl TuskApp {
+impl RamenApp {
     /// DDL view: the table's full `CREATE` statement, read-only (selectable,
     /// copyable), re-read each time the view opens.
     pub(super) fn load_ddl(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
@@ -72,7 +72,7 @@ impl TuskApp {
         };
         cx.spawn(async move |weak, cx: &mut AsyncApp| {
             let rows = db::fetch_triggers(&pool, &schema, &table).await;
-            let _ = weak.update(cx, |this: &mut TuskApp, cx| {
+            let _ = weak.update(cx, |this: &mut RamenApp, cx| {
                 match rows {
                     Ok(rows) => {
                         let n = rows.len();

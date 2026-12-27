@@ -3,15 +3,15 @@
 # PostgreSQL-protocol engines, SQLite, SQL Server, Vertica, ClickHouse)
 # into <dest>/sqls as a universal binary.
 #   scripts/bundle-sqls.sh <dest>
-# Source: $TUSK_SQLS_SRC (a built binary), else built from the tagged
+# Source: $RAMEN_SQLS_SRC (a built binary), else built from the tagged
 # release with Go (the published macOS build is x86_64 only and cgo-less).
 set -euo pipefail
 dest="$1"
-version="${TUSK_SQLS_VERSION:-v0.2.48}"
+version="${RAMEN_SQLS_VERSION:-v0.2.48}"
 mkdir -p "$dest"
 dest=$(cd "$dest" && pwd)
-if [ -n "${TUSK_SQLS_SRC:-}" ]; then
-  cp -f "$TUSK_SQLS_SRC" "$dest/sqls"
+if [ -n "${RAMEN_SQLS_SRC:-}" ]; then
+  cp -f "$RAMEN_SQLS_SRC" "$dest/sqls"
 else
   command -v go >/dev/null || { echo "bundle-sqls: needs Go" >&2; exit 1; }
   tmp=$(mktemp -d)

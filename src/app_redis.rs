@@ -75,12 +75,12 @@ fn first_item(ty: &str) -> &'static [(&'static str, &'static str)] {
     }
 }
 
-fn with_app(cx: &mut App, f: impl FnOnce(&mut TuskApp, &mut Context<TuskApp>)) {
-    let view = cx.global::<TuskHandle>().0.clone();
+fn with_app(cx: &mut App, f: impl FnOnce(&mut RamenApp, &mut Context<RamenApp>)) {
+    let view = cx.global::<RamenHandle>().0.clone();
     view.update(cx, f);
 }
 
-impl TuskApp {
+impl RamenApp {
     pub(super) fn is_redis(&self) -> bool {
         db::engine() == crate::engine::Engine::Redis
     }
@@ -356,7 +356,7 @@ impl TuskApp {
                 .driver()
                 .scan_keys(schema.clone(), cursor, pattern.clone(), all)
                 .await;
-            let _ = weak.update(cx, |this: &mut TuskApp, cx| {
+            let _ = weak.update(cx, |this: &mut RamenApp, cx| {
                 this.redis_busy = false;
                 if this.current_schema != schema {
                     return;
@@ -404,7 +404,9 @@ impl TuskApp {
         );
         cx.spawn(async move |weak, cx: &mut AsyncApp| {
             if answer.await {
-                let _ = weak.update(cx, |this: &mut TuskApp, cx| this.redis_scan(None, true, cx));
+                let _ = weak.update(cx, |this: &mut RamenApp, cx| {
+                    this.redis_scan(None, true, cx)
+                });
             }
         })
         .detach();
@@ -419,7 +421,7 @@ impl TuskApp {
         };
         cx.spawn(async move |weak, cx: &mut AsyncApp| {
             let result = pool.driver().key_ttl(schema.clone(), key.clone()).await;
-            let _ = weak.update(cx, |this: &mut TuskApp, cx| {
+            let _ = weak.update(cx, |this: &mut RamenApp, cx| {
                 match result {
                     Ok(-2) | Err(_) => this.key_expiry.remove(&(schema, key)),
                     Ok(t) if t < 0 => this.key_expiry.insert((schema, key), None),
@@ -450,7 +452,7 @@ impl TuskApp {
                 .driver()
                 .set_key_ttl(schema.clone(), key.clone(), ttl)
                 .await;
-            let _ = weak.update(cx, |this: &mut TuskApp, cx| {
+            let _ = weak.update(cx, |this: &mut RamenApp, cx| {
                 match result {
                     Ok(()) => this.toast(
                         true,
@@ -829,7 +831,7 @@ impl TuskApp {
                 Ok(())
             }
             .await;
-            let _ = weak.update_in(cx, |this: &mut TuskApp, window, cx| {
+            let _ = weak.update_in(cx, |this: &mut RamenApp, window, cx| {
                 match result {
                     Ok(()) => {
                         this.new_key = None;

@@ -87,7 +87,7 @@ pub(super) struct UserMgmt {
     _subs: Vec<Subscription>,
 }
 
-impl TuskApp {
+impl RamenApp {
     pub(super) fn open_user_mgmt(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.pool.is_none() {
             return;

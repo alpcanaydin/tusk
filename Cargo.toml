@@ -1,5 +1,5 @@
 [package]
-name = "tusk"
+name = "ramen"
 version = "0.2.1"
 edition = "2024"
 license = "MIT"
@@ -49,10 +49,10 @@ sys-locale = "0.3.2"
 # (kind glyph, kind-colored label, bold match, non-italic detail).
 [patch.crates-io]
 gpui-component = { path = "vendor/gpui-component" }
-# Inline Markdown code at the text size (see vendor/gpui-base, "Tusk patch").
+# Inline Markdown code at the text size (see vendor/gpui-base, "Ramen patch").
 gpui-base = { path = "vendor/gpui-base" }
 # Don't swap a closing window's content view back to its original class under
-# AppKit's KVO; it aborted on macOS 14 (see vendor/accesskit_macos, "Tusk patch").
+# AppKit's KVO; it aborted on macOS 14 (see vendor/accesskit_macos, "Ramen patch").
 accesskit_macos = { path = "vendor/accesskit_macos" }
 # Oracle servers before 21c, and RAC / SCAN redirects (see its PATCHES.md).
 oracle-rs = { path = "vendor/oracle-rs" }
@@ -70,6 +70,6 @@ keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
 [target.'cfg(windows)'.dependencies]
 keyring = { version = "3", features = ["windows-native"] }
 
-# The Windows exe's icon (assets/windows/tusk.ico) and version info.
+# The Windows exe's icon (assets/windows/ramen.ico) and version info.
 [target.'cfg(windows)'.build-dependencies]
 winresource = "0.1"

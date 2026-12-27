@@ -1,5 +1,5 @@
-//! "About Tusk": a small window with the logo and version. A GPUI window
-//! (not the native About panel) so Esc and ⌘W close it like Tusk's other
+//! "About Ramen": a small window with the logo and version. A GPUI window
+//! (not the native About panel) so Esc and ⌘W close it like Ramen's other
 //! secondary windows — GPUI's menu shortcuts never reach a native panel.
 
 use gpui_kit::component::{ActiveTheme as _, Root, TitleBar};
@@ -75,12 +75,12 @@ impl Render for AboutWindow {
                     .justify_center()
                     .gap_2()
                     .pb(px(16.))
-                    .child(DbIcon::Postgres.icon_px(64.))
+                    .child(DbIcon::App.icon_px(64.))
                     .child(
                         div()
                             .text_size(px(18.))
                             .font_weight(FontWeight::SEMIBOLD)
-                            .child("Tusk"),
+                            .child("Ramen"),
                     )
                     .child(
                         div()

@@ -761,8 +761,8 @@ impl RenderOnce for Tab {
 
         self.base
             .id(self.ix)
-            // Tusk patch: pointer cursor on clickable, enabled items.
-            // Tusk patch: tabs keep the arrow cursor, as on macOS.
+            // Ramen patch: pointer cursor on clickable, enabled items.
+            // Ramen patch: tabs keep the arrow cursor, as on macOS.
             .when(!self.disabled, |this| this.cursor_default())
             .selected(self.selected)
             .disabled(self.disabled)

@@ -6,7 +6,7 @@ use gpui_kit::component::input::InputEvent;
 
 use super::*;
 
-impl TuskApp {
+impl RamenApp {
     /// ⌘.: open (or refresh) the process list sheet.
     /// Tools panels are one at a time: opening one closes the others (they
     /// used to stack, the new one hidden behind the old).
@@ -45,7 +45,7 @@ impl TuskApp {
         };
         cx.spawn(async move |weak, cx: &mut AsyncApp| {
             let rows = pool.driver().sessions().await;
-            let _ = weak.update(cx, |this: &mut TuskApp, cx| {
+            let _ = weak.update(cx, |this: &mut RamenApp, cx| {
                 match rows {
                     Ok(rows) => {
                         let cols = crate::sql::infer_columns(&rows);
@@ -107,7 +107,7 @@ impl TuskApp {
                 return;
             }
             let r = pool.driver().signal_session(pid.clone(), kill).await;
-            let _ = weak.update(cx, |this: &mut TuskApp, cx| {
+            let _ = weak.update(cx, |this: &mut RamenApp, cx| {
                 match r {
                     Ok(_) => this.toast(true, tr!("tools.signalled", pid = pid)),
                     Err(e) => this.toast(
@@ -240,7 +240,7 @@ pub(super) struct DbSearch {
     _sub: Subscription,
 }
 
-impl TuskApp {
+impl RamenApp {
     pub(super) fn open_db_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.pool.is_none() {
             return;
@@ -313,7 +313,7 @@ impl TuskApp {
                     hits.push((t, n));
                 }
             }
-            let _ = weak.update(cx, |this: &mut TuskApp, cx| {
+            let _ = weak.update(cx, |this: &mut RamenApp, cx| {
                 if let Some(s) = this.db_search.as_mut() {
                     s.hits = hits;
                     s.running = false;

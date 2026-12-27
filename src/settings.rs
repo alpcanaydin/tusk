@@ -1,6 +1,6 @@
 //! User preferences + the Settings window (⌘,).
 //!
-//! Prefs live in `~/Library/Application Support/tusk/settings.json` and in a
+//! Prefs live in `~/Library/Application Support/ramen/settings.json` and in a
 //! process-wide `RwLock`, so render code reads fonts with plain functions
 //! ([`ui_font`], [`table_font`], …) without threading `cx` through.
 //! Every change is saved immediately and applied live to all windows.
@@ -214,8 +214,11 @@ impl Default for Prefs {
 
 impl Prefs {
     fn sanitized(mut self) -> Self {
+        self.light_theme = crate::legacy::theme(&self.light_theme);
+        self.dark_theme = crate::legacy::theme(&self.dark_theme);
         let d = Prefs::default();
         if let Some(old) = self.legacy_theme.take() {
+            let old = crate::legacy::theme(&old);
             if themes::names(true).contains(&old.as_str()) {
                 self.light_theme = old;
             } else {
@@ -1078,7 +1081,7 @@ impl Render for SettingsWindow {
                 div()
                     .flex_1()
                     .min_h_0()
-                    .child(Settings::new("tusk-settings").small().pages(self.pages())),
+                    .child(Settings::new("ramen-settings").small().pages(self.pages())),
             )
     }
 }

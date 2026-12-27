@@ -64,7 +64,7 @@ fn transform(text: &str, how: CaseTransform) -> String {
     }
 }
 
-impl TuskApp {
+impl RamenApp {
     fn active_sql_editor(&self) -> Option<Entity<EditorState>> {
         match self.active_tab.and_then(|ix| self.tabs.get(ix)) {
             Some(WorkspaceTab::Sql(t)) => Some(t.editor.clone()),

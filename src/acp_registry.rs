@@ -65,8 +65,8 @@ pub struct CustomAgent {
     pub env: std::collections::BTreeMap<String, String>,
 }
 
-/// Agents, their installs, icons and the MCP bridge socket live in Tusk's
-/// data folder, so a `TUSK_DATA_DIR` profile keeps them separate too.
+/// Agents, their installs, icons and the MCP bridge socket live in Ramen's
+/// data folder, so a `RAMEN_DATA_DIR` profile keeps them separate too.
 pub fn data_dir() -> PathBuf {
     crate::db::app_dir().join("agents")
 }

@@ -1,7 +1,7 @@
-//! Tusk's tools for AI agents, as an MCP server.
+//! Ramen's tools for AI agents, as an MCP server.
 //!
 //! Agents start MCP servers themselves, so the server is this binary run as
-//! `tusk --mcp-bridge <socket>` (listed in `session/new`). It speaks MCP on
+//! `ramen --mcp-bridge <socket>` (listed in `session/new`). It speaks MCP on
 //! stdio and relays each tool call over a Unix socket to the running app
 //! ([`Host`]), which answers from the live connection and the open tabs.
 //! Nothing here runs the user's SQL: queries go into a tab for the user to
@@ -16,16 +16,16 @@ use tokio::io::{AsyncBufReadExt as _, AsyncWriteExt as _};
 use tokio::sync::{mpsc, oneshot};
 
 pub const FLAG: &str = "--mcp-bridge";
-pub const SERVER_NAME: &str = "tusk";
+pub const SERVER_NAME: &str = "ramen";
 /// The bridge's secret travels in its environment (not argv, which `ps` shows).
-const TOKEN_ENV: &str = "TUSK_MCP_TOKEN";
+const TOKEN_ENV: &str = "RAMEN_MCP_TOKEN";
 
 /// The tools, as `tools/list` returns them.
 pub fn tools() -> Value {
     json!([
         {
             "name": "open_sql_tab",
-            "description": "Write a SQL query into a new query tab in Tusk for the user to review. \
+            "description": "Write a SQL query into a new query tab in Ramen for the user to review. \
                 The query is NOT executed; the user runs it. Use this whenever you give the user SQL.",
             "inputSchema": {
                 "type": "object",
@@ -182,7 +182,7 @@ impl Host {
                             args: msg.get("args").cloned().unwrap_or(json!({})),
                             reply,
                         });
-                        let res = rx.await.unwrap_or_else(|_| Err("Tusk closed".into()));
+                        let res = rx.await.unwrap_or_else(|_| Err("Ramen closed".into()));
                         let out = match res {
                             Ok(text) => json!({"id": msg["id"], "ok": true, "text": text}),
                             Err(text) => json!({"id": msg["id"], "ok": false, "text": text}),
@@ -201,7 +201,7 @@ impl Host {
 
     /// The MCP server entry for `session/new`.
     pub fn server_spec(&self) -> Value {
-        let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("tusk"));
+        let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("ramen"));
         json!({
             "name": SERVER_NAME,
             "command": exe.display().to_string(),
@@ -217,7 +217,7 @@ impl Drop for Host {
     }
 }
 
-/// `tusk --mcp-bridge <socket>`: an MCP stdio server relaying to the app.
+/// `ramen --mcp-bridge <socket>`: an MCP stdio server relaying to the app.
 pub fn run(socket: &Path) {
     let token = std::env::var(TOKEN_ENV).unwrap_or_default();
     let stdin = std::io::stdin();
@@ -237,8 +237,8 @@ pub fn run(socket: &Path) {
             "initialize" => Ok(json!({
                 "protocolVersion": msg["params"]["protocolVersion"].as_str().unwrap_or("2025-06-18"),
                 "capabilities": { "tools": {} },
-                "serverInfo": { "name": SERVER_NAME, "title": "Tusk", "version": env!("CARGO_PKG_VERSION") },
-                "instructions": "Tools of Tusk, the PostgreSQL client the user is working in. \
+                "serverInfo": { "name": SERVER_NAME, "title": "Ramen", "version": env!("CARGO_PKG_VERSION") },
+                "instructions": "Tools of Ramen, the PostgreSQL client the user is working in. \
                     Inspect the database with get_context / list_tables / describe_table. \
                     Put SQL for the user into a tab with open_sql_tab; never run it yourself."
             })),
@@ -282,7 +282,7 @@ fn call(
                     Ok(r) => *conn = Some((s, BufReader::new(r))),
                     Err(e) => return (false, e.to_string()),
                 },
-                Err(_) => return (false, "Tusk is not running.".into()),
+                Err(_) => return (false, "Ramen is not running.".into()),
             }
         }
         let Some((w, r)) = conn.as_mut() else {
@@ -305,7 +305,7 @@ fn call(
             _ => *conn = None,
         }
     }
-    (false, "Lost the connection to Tusk.".into())
+    (false, "Lost the connection to Ramen.".into())
 }
 
 #[cfg(test)]

@@ -749,7 +749,7 @@ mod tests {
         if !live::reachable(39042) {
             return;
         }
-        let c = live::conn(Engine::Cassandra, 39042, "", "tusk_scratch");
+        let c = live::conn(Engine::Cassandra, 39042, "", "ramen_scratch");
         let rt = crate::db::runtime();
         let db = rt
             .block_on(crate::drivers::connect(
@@ -761,12 +761,12 @@ mod tests {
             .unwrap();
         let d = db.driver();
         rt.block_on(d.exec(
-            "CREATE KEYSPACE IF NOT EXISTS tusk_scratch WITH replication = {'class': 'SimpleStrategy', 'replication_factor': 1};
-             DROP TABLE IF EXISTS tusk_scratch.people;
-             CREATE TABLE tusk_scratch.people (team text, id int, email text, tags set<text>, seen timestamp, PRIMARY KEY (team, id));
-             INSERT INTO tusk_scratch.people (team, id, email, tags) VALUES ('a', 1, 'a@x', {'x'});
-             INSERT INTO tusk_scratch.people (team, id, email) VALUES ('a', 2, 'b@x');
-             INSERT INTO tusk_scratch.people (team, id, email, seen) VALUES ('b', 1, 'c@y', '2024-01-02 03:04:05+0000');"
+            "CREATE KEYSPACE IF NOT EXISTS ramen_scratch WITH replication = {'class': 'SimpleStrategy', 'replication_factor': 1};
+             DROP TABLE IF EXISTS ramen_scratch.people;
+             CREATE TABLE ramen_scratch.people (team text, id int, email text, tags set<text>, seen timestamp, PRIMARY KEY (team, id));
+             INSERT INTO ramen_scratch.people (team, id, email, tags) VALUES ('a', 1, 'a@x', {'x'});
+             INSERT INTO ramen_scratch.people (team, id, email) VALUES ('a', 2, 'b@x');
+             INSERT INTO ramen_scratch.people (team, id, email, seen) VALUES ('b', 1, 'c@y', '2024-01-02 03:04:05+0000');"
                 .into(),
         ))
         .unwrap();
@@ -774,27 +774,27 @@ mod tests {
         assert!(
             rt.block_on(d.schemas())
                 .unwrap()
-                .contains(&"tusk_scratch".to_string())
+                .contains(&"ramen_scratch".to_string())
         );
         assert_eq!(
-            rt.block_on(d.objects("tusk_scratch".into()))
+            rt.block_on(d.objects("ramen_scratch".into()))
                 .unwrap()
                 .tables,
             ["people"]
         );
         let cols = rt
-            .block_on(d.columns("tusk_scratch".into(), "people".into()))
+            .block_on(d.columns("ramen_scratch".into(), "people".into()))
             .unwrap();
         let names: Vec<&str> = cols.iter().map(|c| c.name.as_str()).collect();
         assert_eq!(names, ["team", "id", "email", "seen", "tags"]);
         assert!(cols[0].is_pk && cols[1].is_pk && !cols[2].is_pk);
         assert_eq!(
-            rt.block_on(d.count("tusk_scratch".into(), "people".into(), None))
+            rt.block_on(d.count("ramen_scratch".into(), "people".into(), None))
                 .unwrap(),
             3
         );
         let req = |offset, filter| crate::drivers::WindowReq {
-            schema: "tusk_scratch".into(),
+            schema: "ramen_scratch".into(),
             table: "people".into(),
             filter,
             order_by: None,
@@ -829,7 +829,7 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            rt.block_on(d.count("tusk_scratch".into(), "people".into(), Some(f)))
+            rt.block_on(d.count("ramen_scratch".into(), "people".into(), Some(f)))
                 .unwrap(),
             1
         );
@@ -839,37 +839,37 @@ mod tests {
         };
         rt.block_on(d.batch(vec![
             st(
-                r#"UPDATE "tusk_scratch"."people" SET "email" = ?, "tags" = ? WHERE "team" = ? AND "id" = ?"#,
+                r#"UPDATE "ramen_scratch"."people" SET "email" = ?, "tags" = ? WHERE "team" = ? AND "id" = ?"#,
                 &[Some("it's@x"), Some(r#"["y","z"]"#), Some("a"), Some("2")],
             ),
-            st(r#"DELETE FROM "tusk_scratch"."people" WHERE "team" = ? AND "id" = ?"#, &[Some("b"), Some("1")]),
-            st(r#"INSERT INTO "tusk_scratch"."people" ("team", "id", "email") VALUES (?, ?, ?)"#, &[Some("c"), Some("9"), Some("d@x")]),
+            st(r#"DELETE FROM "ramen_scratch"."people" WHERE "team" = ? AND "id" = ?"#, &[Some("b"), Some("1")]),
+            st(r#"INSERT INTO "ramen_scratch"."people" ("team", "id", "email") VALUES (?, ?, ?)"#, &[Some("c"), Some("9"), Some("d@x")]),
         ]))
         .unwrap();
         let r = rt
             .block_on(d.query_rows(
-                "SELECT email, tags FROM tusk_scratch.people WHERE team = 'a' AND id = 2".into(),
+                "SELECT email, tags FROM ramen_scratch.people WHERE team = 'a' AND id = 2".into(),
                 5,
             ))
             .unwrap();
         assert_eq!(r[0]["email"], "it's@x");
         assert_eq!(r[0]["tags"], serde_json::json!(["y", "z"]));
         assert_eq!(
-            rt.block_on(d.count("tusk_scratch".into(), "people".into(), None))
+            rt.block_on(d.count("ramen_scratch".into(), "people".into(), None))
                 .unwrap(),
             3
         );
         assert!(
             rt.block_on(d.script(
                 crate::objects::ObjKind::Table,
-                "tusk_scratch".into(),
+                "ramen_scratch".into(),
                 "people".into(),
                 crate::objects::Script::Create
             ))
             .unwrap()
             .contains(r#"PRIMARY KEY (("team"), "id")"#)
         );
-        rt.block_on(d.exec("DROP KEYSPACE tusk_scratch".into()))
+        rt.block_on(d.exec("DROP KEYSPACE ramen_scratch".into()))
             .unwrap();
     }
 }

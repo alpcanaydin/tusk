@@ -1,13 +1,13 @@
 import "./index.css";
 import { Composition } from "remotion";
-import { FPS, TOTAL, TuskLaunch } from "./TuskLaunch";
+import { FPS, TOTAL, RamenLaunch } from "./RamenLaunch";
 import { REDDIT_FPS, REDDIT_FRAMES, RedditDemo } from "./RedditDemo";
 
 export const RemotionRoot: React.FC = () => (
   <>
     <Composition
-      id="TuskLaunch"
-      component={TuskLaunch}
+      id="RamenLaunch"
+      component={RamenLaunch}
       width={1920}
       height={1080}
       fps={FPS}

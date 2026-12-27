@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run the Oracle wallet test against a local server on 127.0.0.1:31521
-# (gvenzl/oracle-free, user and password "tusk"): makes a throwaway CA and a
+# (gvenzl/oracle-free, user and password "ramen"): makes a throwaway CA and a
 # wallet zip, and a TLS proxy on :31522 that demands the wallet's certificate.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -51,4 +51,4 @@ while True:
 PY
 python3 "$t/proxy.py" "$t" & proxy=$!
 sleep 1
-ORACLE_TEST_WALLET="$t/wallet.zip" TUSK_DATA_DIR="$t/data" cargo test live_wallet
+ORACLE_TEST_WALLET="$t/wallet.zip" RAMEN_DATA_DIR="$t/data" cargo test live_wallet

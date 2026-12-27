@@ -1,7 +1,7 @@
 name: release
 
 # A pushed tag `v<version>` (scripts/tag-release.sh) builds, signs, notarizes
-# and publishes Tusk: the DMG and the Sparkle appcast go to a GitHub release,
+# and publishes Ramen: the DMG and the Sparkle appcast go to a GitHub release,
 # and the Homebrew cask gets the new version.
 'on':
   push:
@@ -58,22 +58,22 @@ jobs:
           sudo apt-get install -y clang cmake golang-go pkg-config libasound2-dev libdbus-1-dev libfontconfig-dev libwayland-dev libx11-xcb-dev libxkbcommon-x11-dev libvulkan-dev
           rustup show active-toolchain || rustup toolchain install
           scripts/install-linux.sh
-          install -Dm644 LICENSE "$HOME/.local/share/doc/tusk/LICENSE"
+          install -Dm644 LICENSE "$HOME/.local/share/doc/ramen/LICENSE"
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           mkdir -p target/release/bundle
-          tar -C "$HOME/.local" -czf "target/release/bundle/Tusk-${version}-linux-x86_64.tar.gz" \
-            bin/tusk bin/postgres-language-server bin/sqls \
-            share/applications/tusk.desktop share/icons/hicolor/1024x1024/apps/tusk.png \
-            share/icons/hicolor/scalable/apps/tusk.svg \
-            share/doc/tusk/LICENSE
+          tar -C "$HOME/.local" -czf "target/release/bundle/Ramen-${version}-linux-x86_64.tar.gz" \
+            bin/ramen bin/postgres-language-server bin/sqls \
+            share/applications/ramen.desktop share/icons/hicolor/1024x1024/apps/ramen.png \
+            share/icons/hicolor/scalable/apps/ramen.svg \
+            share/doc/ramen/LICENSE
           scripts/package-linux.sh deb
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-build
           path: |
-            target/release/bundle/Tusk-*-linux-x86_64.tar.gz
-            target/release/bundle/Tusk-*-ubuntu-amd64.deb
+            target/release/bundle/Ramen-*-linux-x86_64.tar.gz
+            target/release/bundle/Ramen-*-ubuntu-amd64.deb
           if-no-files-found: error
           compression-level: 0
 
@@ -93,11 +93,11 @@ jobs:
           name: linux-build
           path: target/release/bundle
       - run: scripts/package-linux.sh rpm
-      - run: dnf install -y target/release/bundle/Tusk-*-fedora-x86_64.rpm
+      - run: dnf install -y target/release/bundle/Ramen-*-fedora-x86_64.rpm
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fedora-rpm
-          path: target/release/bundle/Tusk-*-fedora-x86_64.rpm
+          path: target/release/bundle/Ramen-*-fedora-x86_64.rpm
           if-no-files-found: error
 
   arch:
@@ -120,13 +120,13 @@ jobs:
           useradd -m builder
           chown -R builder:builder target/release/bundle
           runuser -u builder -- scripts/package-linux.sh arch
-          pacman -U --noconfirm target/release/bundle/Tusk-*-arch-x86_64.pkg.tar.zst
-          ldd /usr/bin/tusk > /tmp/tusk-ldd.txt
-          ! grep 'not found' /tmp/tusk-ldd.txt
+          pacman -U --noconfirm target/release/bundle/Ramen-*-arch-x86_64.pkg.tar.zst
+          ldd /usr/bin/ramen > /tmp/ramen-ldd.txt
+          ! grep 'not found' /tmp/ramen-ldd.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: arch-pkg
-          path: target/release/bundle/Tusk-*-arch-x86_64.pkg.tar.zst
+          path: target/release/bundle/Ramen-*-arch-x86_64.pkg.tar.zst
           if-no-files-found: error
 
   build:
@@ -189,7 +189,7 @@ jobs:
       - name: Build, sign, notarize
         run: scripts/release.sh "$RUNNER_TEMP/notes.md"
         env:
-          TUSK_REPO: ${{ github.repository }}
+          RAMEN_REPO: ${{ github.repository }}
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
@@ -197,7 +197,7 @@ jobs:
       - name: Checksum
         id: dmg
         run: |
-          dmg="target/release/bundle/Tusk-$VERSION-arm64.dmg"
+          dmg="target/release/bundle/Ramen-$VERSION-arm64.dmg"
           echo "sha256=$(shasum -a 256 "$dmg" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -205,9 +205,9 @@ jobs:
       - name: Publish the release
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            "target/release/bundle/Tusk-$VERSION-arm64.dmg" \
+            "target/release/bundle/Ramen-$VERSION-arm64.dmg" \
             target/release/bundle/appcast.xml \
-            --repo "$GITHUB_REPOSITORY" --title "Tusk $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
+            --repo "$GITHUB_REPOSITORY" --title "Ramen $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
@@ -255,9 +255,9 @@ jobs:
         shell: pwsh
         run: |
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"').Matches[0].Groups[1].Value
-          $stage = "Tusk-$version-windows-${{ matrix.arch }}"
+          $stage = "Ramen-$version-windows-${{ matrix.arch }}"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item target\release\tusk.exe "$stage\Tusk.exe"
+          Copy-Item target\release\ramen.exe "$stage\Ramen.exe"
           Copy-Item LICENSE "$stage\LICENSE.txt"
           New-Item -ItemType Directory -Force -Path target\release\bundle | Out-Null
           Compress-Archive -Path "$stage\*" -DestinationPath "target\release\bundle\$stage.zip" -Force
@@ -265,7 +265,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-${{ matrix.arch }}
-          path: target/release/bundle/Tusk-*-windows-*.zip
+          path: target/release/bundle/Ramen-*-windows-*.zip
           if-no-files-found: error
           compression-level: 0
 
@@ -307,12 +307,12 @@ jobs:
         with:
           persist-credentials: false
 
-      # The tap is its own repo (alpcanaydin/homebrew-tusk); a fine-grained
+      # The tap is its own repo (reyzai/homebrew-ramen); a fine-grained
       # token with contents: write on that repo alone pushes the new cask.
       - name: Update the cask
         run: .github/scripts/cask.sh
         env:
           VERSION: ${{ needs.build.outputs.version }}
           SHA256: ${{ needs.build.outputs.sha256 }}
-          TAP_REPO: ${{ vars.HOMEBREW_TAP_REPO || 'alpcanaydin/homebrew-tusk' }}
+          TAP_REPO: ${{ vars.HOMEBREW_TAP_REPO || 'reyzai/homebrew-ramen' }}
           TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}

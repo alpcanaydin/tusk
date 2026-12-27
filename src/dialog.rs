@@ -15,7 +15,7 @@ use gpui_kit::component::{Disableable as _, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::app::{TuskHandle, short_version};
+use crate::app::{RamenHandle, short_version};
 use crate::conn::ConnectionForm;
 use crate::db::{self, SslMode};
 use crate::tr;
@@ -485,7 +485,7 @@ impl ConnDialog {
         self.form.editing = Some(conn.name.clone());
         // The welcome screen lists saved connections — show it now, not only
         // after a restart.
-        let main = cx.global::<TuskHandle>().0.clone();
+        let main = cx.global::<RamenHandle>().0.clone();
         main.update(cx, |app, cx| app.reload_saved_connections(cx));
         Ok(keychain_warning)
     }
@@ -531,7 +531,7 @@ impl ConnDialog {
         cx.spawn(async move |weak, cx: &mut AsyncApp| {
             let result =
                 db::connect(conn.clone(), password.clone(), Some(ssh_secret.clone())).await;
-            let main = cx.update(|cx| cx.global::<TuskHandle>().0.clone());
+            let main = cx.update(|cx| cx.global::<RamenHandle>().0.clone());
             let _ = weak.update(cx, |this: &mut ConnDialog, cx| {
                 this.form.busy = false;
                 match result {
@@ -1305,7 +1305,7 @@ impl ConnDialog {
         if let Some(p) = parsed.path.clone() {
             set(&self.form.path, p, window, cx);
         }
-        // A name to start from ("tusk_dev @ 127.0.0.1", or the file name).
+        // A name to start from ("ramen_dev @ 127.0.0.1", or the file name).
         if self.form.name.read(cx).value().trim().is_empty() {
             let host = self.form.host.read(cx).value().to_string();
             let db = self.form.database.read(cx).value().to_string();

@@ -1091,7 +1091,7 @@ mod tests {
 }
 
 /// Structure edits end to end on the local containers, on a scratch table
-/// of the test's own (`tusk_ddl`, dropped at the end).
+/// of the test's own (`ramen_ddl`, dropped at the end).
 #[cfg(test)]
 mod live_tests {
     use super::*;
@@ -1136,7 +1136,7 @@ mod live_tests {
     #[test]
     fn live_structure_edits() {
         let rt = crate::db::runtime();
-        let tmp = std::env::temp_dir().join(format!("tusk_ddl_{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("ramen_ddl_{}", std::process::id()));
         let _ = std::fs::create_dir_all(&tmp);
         // (engine, port, user, database, password, schema, int, text, wider int, can retype)
         type Case = (
@@ -1157,7 +1157,7 @@ mod live_tests {
                 33306,
                 "root",
                 "shop",
-                "tusk",
+                "ramen",
                 "shop",
                 "int",
                 "varchar(100)",
@@ -1169,7 +1169,7 @@ mod live_tests {
                 33307,
                 "root",
                 "shop",
-                "tusk",
+                "ramen",
                 "shop",
                 "int",
                 "varchar(100)",
@@ -1181,7 +1181,7 @@ mod live_tests {
                 31433,
                 "sa",
                 "master",
-                "Tusk_pass123",
+                "Ramen_pass123",
                 "dbo",
                 "int",
                 "nvarchar(100)",
@@ -1191,10 +1191,10 @@ mod live_tests {
             (
                 Engine::Oracle,
                 31521,
-                "tusk",
+                "ramen",
                 "FREEPDB1",
-                "tusk",
-                "TUSK",
+                "ramen",
+                "RAMEN",
                 "NUMBER(10)",
                 "VARCHAR2(100)",
                 "NUMBER(19)",
@@ -1205,7 +1205,7 @@ mod live_tests {
                 38123,
                 "default",
                 "shop",
-                "tusk",
+                "ramen",
                 "shop",
                 "Int32",
                 "String",
@@ -1227,10 +1227,10 @@ mod live_tests {
             (
                 Engine::Postgres,
                 55432,
-                "tusk",
-                "tusk_dev",
-                "tusk",
-                "tusk_scratch",
+                "ramen",
+                "ramen_dev",
+                "ramen",
+                "ramen_scratch",
                 "int4",
                 "text",
                 "int8",
@@ -1264,9 +1264,9 @@ mod live_tests {
                 Engine::Cassandra,
                 39042,
                 "",
-                "tusk_ddl_ks",
+                "ramen_ddl_ks",
                 "",
-                "tusk_ddl_ks",
+                "ramen_ddl_ks",
                 "int",
                 "text",
                 "int",
@@ -1304,15 +1304,15 @@ mod live_tests {
             let d = db.driver();
             if e == Engine::Cassandra {
                 rt.block_on(d.exec(
-                    "CREATE KEYSPACE IF NOT EXISTS tusk_ddl_ks WITH replication = {'class': 'SimpleStrategy', 'replication_factor': 1}".into(),
+                    "CREATE KEYSPACE IF NOT EXISTS ramen_ddl_ks WITH replication = {'class': 'SimpleStrategy', 'replication_factor': 1}".into(),
                 ))
                 .unwrap();
             }
             if e == Engine::Postgres {
-                rt.block_on(d.exec("CREATE SCHEMA IF NOT EXISTS tusk_scratch".into()))
+                rt.block_on(d.exec("CREATE SCHEMA IF NOT EXISTS ramen_scratch".into()))
                     .unwrap();
             }
-            for t in ["tusk_ddl", "tusk_ddl2"] {
+            for t in ["ramen_ddl", "ramen_ddl2"] {
                 let _ = rt.block_on(d.exec(format!("DROP TABLE {}", target(e, schema, t))));
             }
             // Create.
@@ -1321,14 +1321,14 @@ mod live_tests {
                 create_table(
                     e,
                     schema,
-                    "tusk_ddl",
+                    "ramen_ddl",
                     &[new_row("id", int, true), new_row("name", text, false)],
                 )
                 .unwrap(),
                 "create",
             );
             let cols = rt
-                .block_on(d.columns(schema.into(), "tusk_ddl".into()))
+                .block_on(d.columns(schema.into(), "ramen_ddl".into()))
                 .unwrap();
             assert_eq!(
                 cols.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(),
@@ -1342,7 +1342,7 @@ mod live_tests {
             if e != Engine::Cassandra {
                 rows[1].name = "full_name".into();
             }
-            let comments = comment_stmt(e, "", schema, "tusk_ddl", "x", &None).is_ok()
+            let comments = comment_stmt(e, "", schema, "ramen_ddl", "x", &None).is_ok()
                 || e.dialect() == Dialect::MySql;
             if comments {
                 rows[1].comment = Some("who's this".into());
@@ -1350,11 +1350,11 @@ mod live_tests {
             rows.push(new_row("age", int, false));
             run(
                 &db,
-                alter_columns(e, schema, "tusk_ddl", &rows).unwrap(),
+                alter_columns(e, schema, "ramen_ddl", &rows).unwrap(),
                 "alter 1",
             );
             let cols = rt
-                .block_on(d.columns(schema.into(), "tusk_ddl".into()))
+                .block_on(d.columns(schema.into(), "ramen_ddl".into()))
                 .unwrap();
             let names: Vec<&str> = cols.iter().map(|c| c.name.as_str()).collect();
             assert!(
@@ -1389,11 +1389,11 @@ mod live_tests {
                 }
                 run(
                     &db,
-                    alter_columns(e, schema, "tusk_ddl", &rows).unwrap(),
+                    alter_columns(e, schema, "ramen_ddl", &rows).unwrap(),
                     "alter 2",
                 );
                 let cols = rt
-                    .block_on(d.columns(schema.into(), "tusk_ddl".into()))
+                    .block_on(d.columns(schema.into(), "ramen_ddl".into()))
                     .unwrap();
                 let age = cols.iter().find(|c| c.name == "age").unwrap();
                 assert!(
@@ -1415,7 +1415,7 @@ mod live_tests {
                 let mut rows = rows_of(&cols);
                 rows.iter_mut().find(|r| r.name == "age").unwrap().sql_type = "TEXT".into();
                 assert!(
-                    alter_columns(e, schema, "tusk_ddl", &rows).is_err(),
+                    alter_columns(e, schema, "ramen_ddl", &rows).is_err(),
                     "{}",
                     e.label()
                 );
@@ -1424,7 +1424,7 @@ mod live_tests {
             if e.caps().indexes && e != Engine::ClickHouse {
                 let ix = IndexRow {
                     orig: None,
-                    name: "tusk_ddl_age_idx".into(),
+                    name: "ramen_ddl_age_idx".into(),
                     algorithm: index_algorithms(e)[0].into(),
                     unique: false,
                     columns: "age".into(),
@@ -1435,26 +1435,26 @@ mod live_tests {
                 };
                 run(
                     &db,
-                    vec![create_index(e, schema, "tusk_ddl", &ix, &ix.name).unwrap()],
+                    vec![create_index(e, schema, "ramen_ddl", &ix, &ix.name).unwrap()],
                     "create index",
                 );
                 let defs = rt
-                    .block_on(d.indexes(schema.into(), "tusk_ddl".into()))
+                    .block_on(d.indexes(schema.into(), "ramen_ddl".into()))
                     .unwrap();
                 let def = defs
                     .iter()
-                    .find(|d| d.name.eq_ignore_ascii_case("tusk_ddl_age_idx"))
+                    .find(|d| d.name.eq_ignore_ascii_case("ramen_ddl_age_idx"))
                     .unwrap_or_else(|| panic!("{}: {defs:?}", e.label()))
                     .clone();
                 let mut last = def.name.clone();
                 if let Some(sql) =
-                    rename_index(e, schema, "tusk_ddl", &def.name, "tusk_ddl_age_idx2")
+                    rename_index(e, schema, "ramen_ddl", &def.name, "ramen_ddl_age_idx2")
                 {
                     run(&db, vec![sql], "rename index");
-                    last = "tusk_ddl_age_idx2".into();
+                    last = "ramen_ddl_age_idx2".into();
                 }
                 let defs = rt
-                    .block_on(d.indexes(schema.into(), "tusk_ddl".into()))
+                    .block_on(d.indexes(schema.into(), "ramen_ddl".into()))
                     .unwrap();
                 let def = defs
                     .iter()
@@ -1463,11 +1463,11 @@ mod live_tests {
                     .clone();
                 run(
                     &db,
-                    vec![drop_index(e, schema, "tusk_ddl", &def)],
+                    vec![drop_index(e, schema, "ramen_ddl", &def)],
                     "drop index",
                 );
                 let defs = rt
-                    .block_on(d.indexes(schema.into(), "tusk_ddl".into()))
+                    .block_on(d.indexes(schema.into(), "ramen_ddl".into()))
                     .unwrap();
                 assert!(
                     !defs.iter().any(|d| d.name.eq_ignore_ascii_case(&last)),
@@ -1476,12 +1476,12 @@ mod live_tests {
                 );
             }
             // Rename, then drop the table.
-            let final_name = match rename_object(e, "TABLE", schema, "tusk_ddl", "tusk_ddl2") {
+            let final_name = match rename_object(e, "TABLE", schema, "ramen_ddl", "ramen_ddl2") {
                 Ok(sql) => {
                     run(&db, vec![sql], "rename table");
-                    "tusk_ddl2"
+                    "ramen_ddl2"
                 }
-                Err(_) => "tusk_ddl",
+                Err(_) => "ramen_ddl",
             };
             let tree = rt.block_on(d.objects(schema.into())).unwrap();
             assert!(
@@ -1496,7 +1496,7 @@ mod live_tests {
                 "drop",
             );
             if e == Engine::Cassandra {
-                rt.block_on(d.exec("DROP KEYSPACE tusk_ddl_ks".into()))
+                rt.block_on(d.exec("DROP KEYSPACE ramen_ddl_ks".into()))
                     .unwrap();
             }
         }

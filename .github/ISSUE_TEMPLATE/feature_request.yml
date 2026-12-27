@@ -1,12 +1,12 @@
 name: Feature request
-description: Suggest something Tusk should do.
+description: Suggest something Ramen should do.
 labels: [enhancement]
 body:
   - type: textarea
     id: problem
     attributes:
       label: What are you trying to do?
-      description: The task or problem, in your own words. Why doesn't Tusk handle it well today?
+      description: The task or problem, in your own words. Why doesn't Ramen handle it well today?
     validations:
       required: true
   - type: textarea

@@ -110,7 +110,7 @@ impl RenderOnce for CompletionMenuItem {
             .unwrap_or(self.highlight_prefix.len())
             .min(item.label.len());
 
-        // Tusk patch: the label takes its kind's syntax color from
+        // Ramen patch: the label takes its kind's syntax color from
         // the highlight theme, the typed prefix is bold, the detail is plain
         // muted text, and a small kind glyph leads the row.
         let (glyph, capture) = kind_glyph(item.kind);
@@ -342,7 +342,7 @@ impl CompletionMenu {
         cx.notify();
     }
 
-    /// Sets the trigger start offset — Tusk patch: always the editor's latest
+    /// Sets the trigger start offset — Ramen patch: always the editor's latest
     /// (the start of the word under the cursor), not the first one seen.
     pub(crate) fn update_query(&mut self, start_offset: usize, query: impl Into<SharedString>) {
         self.trigger_start_offset = Some(start_offset);

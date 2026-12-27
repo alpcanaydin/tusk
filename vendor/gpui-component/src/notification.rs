@@ -118,7 +118,7 @@ pub struct Notification {
     placement: Option<Anchor>,
     delivery: Option<NotificationDelivery>,
     autohide: bool,
-    /// Tusk patch: keep the close button shown, not only on hover.
+    /// Ramen patch: keep the close button shown, not only on hover.
     close_visible: bool,
     action_builder: Option<Rc<dyn Fn(&mut Self, &mut Window, &mut Context<Self>) -> Button>>,
     content_builder: Option<Rc<dyn Fn(&mut Self, &mut Window, &mut Context<Self>) -> AnyElement>>,
@@ -319,7 +319,7 @@ impl Notification {
         self
     }
 
-    /// Tusk patch: always show the close button (cards with their own
+    /// Ramen patch: always show the close button (cards with their own
     /// layout, where a hover-only × is easy to miss).
     pub fn close_visible(mut self) -> Self {
         self.close_visible = true;
@@ -437,7 +437,7 @@ impl Render for Notification {
             .px_4()
             .gap_3()
             .refine_style(&self.style)
-            // Tusk patch: the icon sits in the row, centered on the first
+            // Ramen patch: the icon sits in the row, centered on the first
             // text line (a zero-width glyph gives that line's height), not at
             // a fixed offset that drifts with the font size.
             .items_start()
@@ -1041,7 +1041,7 @@ impl Render for NotificationList {
                 .map(|this| match anchor {
                     Anchor::TopLeft => this.top(margins.top).left(margins.left),
                     Anchor::TopRight => this.top(margins.top).right(margins.right),
-                    // Tusk patch: auto margins don't center an absolute box;
+                    // Ramen patch: auto margins don't center an absolute box;
                     // offset by half the free width instead.
                     Anchor::TopCenter => this.top(margins.top).left((size.width - width).max(px(0.)) / 2.),
                     Anchor::BottomLeft => this.bottom(margins.bottom).left(margins.left),

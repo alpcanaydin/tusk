@@ -197,7 +197,7 @@ export const RedditDemo: React.FC<{ bg: Bg }> = ({ bg }) => {
           boxShadow: "0 40px 120px rgba(8,4,30,0.65), 0 12px 40px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.12)",
         }}
       >
-        <Video src={staticFile("reddit/tusk-reddit-full.mp4")} muted style={{ width: "100%", height: "100%", display: "block" }} />
+        <Video src={staticFile("reddit/ramen-reddit-full.mp4")} muted style={{ width: "100%", height: "100%", display: "block" }} />
         <BigCursor />
       </div>
       <Grain />

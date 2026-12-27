@@ -31,7 +31,7 @@ const ALL_CAP: usize = 100_000;
 const ROW_CAP: usize = 100_000;
 /// Marks list items being deleted: LSET each, then one LREM, so the
 /// indexes of the other deletes hold.
-const TOMBSTONE: &str = "__tusk_deleted__";
+const TOMBSTONE: &str = "__ramen_deleted__";
 
 pub struct Redis {
     info: redis::ConnectionInfo,

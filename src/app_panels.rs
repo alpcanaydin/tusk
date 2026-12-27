@@ -48,12 +48,12 @@ impl BottomPanel {
     }
 }
 
-/// Slide in / out duration of the bottom panel (`TUSK_SLIDE_MS` overrides,
+/// Slide in / out duration of the bottom panel (`RAMEN_SLIDE_MS` overrides,
 /// for slowing it down while checking the motion).
 fn slide_ms() -> u64 {
     static MS: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
     *MS.get_or_init(|| {
-        std::env::var("TUSK_SLIDE_MS")
+        std::env::var("RAMEN_SLIDE_MS")
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(180)
@@ -68,8 +68,8 @@ pub enum BottomPanel {
     Problems,
 }
 
-fn with_app(cx: &mut App, f: impl FnOnce(&mut TuskApp, &mut Context<TuskApp>)) {
-    let view = cx.global::<TuskHandle>().0.clone();
+fn with_app(cx: &mut App, f: impl FnOnce(&mut RamenApp, &mut Context<RamenApp>)) {
+    let view = cx.global::<RamenHandle>().0.clone();
     view.update(cx, f);
 }
 
@@ -78,7 +78,7 @@ fn one_line(sql: &str) -> String {
     sql.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-impl TuskApp {
+impl RamenApp {
     /// Repaint the Console / History when statements are logged (they are
     /// recorded off the UI thread).
     pub(super) fn watch_console(cx: &mut Context<Self>) {
@@ -88,7 +88,7 @@ impl TuskApp {
                     .timer(Duration::from_millis(250))
                     .await;
                 let seq = console::seq();
-                let alive = weak.update(cx, |this: &mut TuskApp, cx| {
+                let alive = weak.update(cx, |this: &mut RamenApp, cx| {
                     if seq == this.console_seen {
                         return;
                     }
@@ -163,7 +163,7 @@ impl TuskApp {
             cx.background_executor()
                 .timer(Duration::from_millis(slide_ms() + 20))
                 .await;
-            let _ = weak.update(cx, |this: &mut TuskApp, cx| {
+            let _ = weak.update(cx, |this: &mut RamenApp, cx| {
                 // Reopened meanwhile? Then keep it.
                 if this.bottom_closing && this.bottom_anim == anim {
                     this.bottom_panel = None;
@@ -472,7 +472,7 @@ impl TuskApp {
                             cx.spawn(async move |weak, cx: &mut AsyncApp| {
                                 if answer.await {
                                     console::clear_history(&conn);
-                                    let _ = weak.update(cx, |_: &mut TuskApp, cx| cx.notify());
+                                    let _ = weak.update(cx, |_: &mut RamenApp, cx| cx.notify());
                                 }
                             })
                             .detach();

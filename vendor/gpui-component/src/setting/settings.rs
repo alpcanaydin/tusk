@@ -155,7 +155,7 @@ impl Settings {
                 SidebarMenu::new().children(filter.visible_pages().map(|page_ix| {
                     let page = &self.pages[page_ix];
                     let groups = &filter.groups[page_ix];
-                    // Tusk patch: only titled groups get a sidebar entry, so
+                    // Ramen patch: only titled groups get a sidebar entry, so
                     // a page expands when it has two or more of them (one
                     // entry would just repeat the page).
                     let titled = groups

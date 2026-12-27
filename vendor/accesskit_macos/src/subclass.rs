@@ -256,12 +256,12 @@ impl SubclassingAdapter {
     }
 }
 
-// Tusk patch: no `Drop` that puts the view's original class back. AppKit
+// Ramen patch: no `Drop` that puts the view's original class back. AppKit
 // KVO-observes views in the key window's responder chain (the Touch Bar
 // finder watches `touchBar`), and KVO ties the observance to the class the
 // view had when it was registered. Swapping the class back under it makes the
 // finder's later `removeObserver:` throw "not registered", which AppKit turns
-// into an abort (Tusk 0.1.1 on macOS 14, closing the connection window).
+// into an abort (Ramen 0.1.1 on macOS 14, closing the connection window).
 // The view keeps the subclass for the rest of its short life; its methods
 // still find the associated object, which the view releases when it
 // deallocates. Dropping the adapter still releases `view`.

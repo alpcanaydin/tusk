@@ -1,5 +1,5 @@
 //! "Import from Docker Compose": read a `compose.yaml` (plus its override
-//! file, `.env` and `env_file`s), pick out the database services Tusk can
+//! file, `.env` and `env_file`s), pick out the database services Ramen can
 //! talk to (by image), and turn each into a profile — host port from the
 //! published `ports`, user / password / database from the image's
 //! environment variables. All of them land in one folder named after the
@@ -352,7 +352,7 @@ fn parse_ports(v: &Value) -> Vec<Port> {
 
 /// The engine behind an image (`postgres:16`, `bitnami/mysql`,
 /// `mcr.microsoft.com/mssql/server:2022-latest` …); `None` = not a database
-/// Tusk speaks to (web apps, admin UIs like `mongo-express`, …).
+/// Ramen speaks to (web apps, admin UIs like `mongo-express`, …).
 fn engine_of(image: &str) -> Option<Engine> {
     let image = image.to_lowercase();
     // Drop the digest and tag (a `:` after the last `/` is a tag, not a port).
@@ -847,7 +847,7 @@ mod tests {
 
     #[test]
     fn plan_from_file() {
-        let dir = std::env::temp_dir().join(format!("tusk-compose-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ramen-compose-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join(".env"), "PG_PORT=15432\nDB_PASS='s3cret'\n").unwrap();
         std::fs::write(

@@ -1,18 +1,18 @@
 #!/bin/bash
-# Build Tusk.app: release binary + Info.plist + the app icon
-# (assets/icon/compiled/, made from assets/icon/Tusk.icon by compile-icon.sh).
-#   scripts/bundle.sh            → target/release/bundle/Tusk.app
+# Build Ramen.app: release binary + Info.plist + the app icon
+# (assets/icon/compiled/, made from assets/icon/Ramen.icon by compile-icon.sh).
+#   scripts/bundle.sh            → target/release/bundle/Ramen.app
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root="$(pwd)"
 cargo build --release
-app="$root/target/release/bundle/Tusk.app"
+app="$root/target/release/bundle/Ramen.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp target/release/tusk "$app/Contents/MacOS/Tusk"
-# The icon, precompiled from assets/icon/Tusk.icon by scripts/compile-icon.sh
+cp target/release/ramen "$app/Contents/MacOS/Ramen"
+# The icon, precompiled from assets/icon/Ramen.icon by scripts/compile-icon.sh
 # (CI's actool can't compile Icon Composer icons). Never ship a placeholder.
-for f in Tusk.icns Assets.car; do
+for f in Ramen.icns Assets.car; do
   [ -f "$root/assets/icon/compiled/$f" ] || { echo "bundle: missing assets/icon/compiled/$f (run scripts/compile-icon.sh)" >&2; exit 1; }
   cp "$root/assets/icon/compiled/$f" "$app/Contents/Resources/$f"
 done
@@ -28,24 +28,24 @@ mkdir -p "$app/Contents/Frameworks"
 ditto "$sparkle/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
 # Licenses of everything bundled (PostgreSQL tools, readline, OpenSSL, …).
 "$root/scripts/notices.sh" > "$app/Contents/Resources/THIRD_PARTY_NOTICES.md"
-version="${TUSK_VERSION:-$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)}"
+version="${RAMEN_VERSION:-$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)}"
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleName</key><string>Tusk</string>
-  <key>CFBundleDisplayName</key><string>Tusk</string>
+  <key>CFBundleName</key><string>Ramen</string>
+  <key>CFBundleDisplayName</key><string>Ramen</string>
   <key>CFBundleIdentifier</key><string>ai.reyz.tusk</string>
-  <key>CFBundleExecutable</key><string>Tusk</string>
+  <key>CFBundleExecutable</key><string>Ramen</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${version}</string>
   <key>CFBundleVersion</key><string>${version}</string>
-  <key>CFBundleIconFile</key><string>Tusk</string>
-  <key>CFBundleIconName</key><string>Tusk</string>
+  <key>CFBundleIconFile</key><string>Ramen</string>
+  <key>CFBundleIconName</key><string>Ramen</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSHumanReadableCopyright</key><string>© 2026 Alpcan Aydın. Free and open source (MIT).</string>
-  <key>SUFeedURL</key><string>https://github.com/alpcanaydin/tusk/releases/latest/download/appcast.xml</string>
+  <key>SUFeedURL</key><string>https://github.com/reyzai/ramen/releases/latest/download/appcast.xml</string>
   <key>SUPublicEDKey</key><string>wFCNHPe+tnFm2E71og2InjbeJqLB+lpWg3vYmiTlmWY=</string>
   <key>SUEnableAutomaticChecks</key><true/>
   <key>SUAutomaticallyUpdate</key><true/>
@@ -53,8 +53,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 # Distribution signature: a Developer ID, hardened runtime,
-# timestamped (what notarization needs). $TUSK_DIST_IDENTITY overrides.
-dist="${TUSK_DIST_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null \
+# timestamped (what notarization needs). $RAMEN_DIST_IDENTITY overrides.
+dist="${RAMEN_DIST_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null \
   | sed -n 's/.*"\(Developer ID Application:[^"]*\)".*/\1/p' | head -1)}"
 if [ -n "$dist" ]; then
   # Nested code first (the pg tools, Sparkle's helpers inside out), then the app.

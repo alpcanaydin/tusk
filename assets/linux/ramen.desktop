@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Tusk
+Name=Ramen
 Comment=Database client
-Exec=tusk
-Icon=tusk
-StartupWMClass=tusk
+Exec=ramen
+Icon=ramen
+StartupWMClass=ramen
 Categories=Development;Database;
 Terminal=false

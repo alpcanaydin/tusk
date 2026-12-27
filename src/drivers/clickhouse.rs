@@ -379,7 +379,7 @@ mod tests {
         if live::reachable(38123) {
             live::exercise(
                 live::conn(Engine::ClickHouse, 38123, "default", "shop"),
-                "tusk",
+                "ramen",
                 "customers",
                 "email",
             );

@@ -1,12 +1,12 @@
-//! Tusk actions: every command in the palette / keymap goes through here.
+//! Ramen actions: every command in the palette / keymap goes through here.
 //!
-//! Keybindings are bound in [`bind_keys`] with the `TuskApp` key context.
+//! Keybindings are bound in [`bind_keys`] with the `RamenApp` key context.
 //! Views handle them with `.on_action(cx.listener(...))`.
 
 use gpui_kit::*;
 
 gpui_kit::actions!(
-    tusk,
+    ramen,
     [
         TogglePalette,
         QuickOpenTables,
@@ -129,17 +129,17 @@ gpui_kit::actions!(
     ]
 );
 
-/// Global keymap. Contexts: `TuskApp` (always), actions check their own screen.
+/// Global keymap. Contexts: `RamenApp` (always), actions check their own screen.
 pub fn bind_keys(cx: &mut App) {
     cx.bind_keys([
-        KeyBinding::new("secondary-shift-p", TogglePalette, Some("TuskApp")),
-        KeyBinding::new("secondary-p", QuickOpenTables, Some("TuskApp")),
-        KeyBinding::new("secondary-k", OpenDatabase, Some("TuskApp")),
-        KeyBinding::new("secondary-shift-k", OpenConnection, Some("TuskApp")),
-        KeyBinding::new("secondary-n", NewConnection, Some("TuskApp")),
-        KeyBinding::new("secondary-o", OpenSqlFile, Some("TuskApp")),
-        KeyBinding::new("secondary-shift-s", SaveQueryAs, Some("TuskApp")),
-        KeyBinding::new("secondary-shift-o", OpenConnections, Some("TuskApp")),
+        KeyBinding::new("secondary-shift-p", TogglePalette, Some("RamenApp")),
+        KeyBinding::new("secondary-p", QuickOpenTables, Some("RamenApp")),
+        KeyBinding::new("secondary-k", OpenDatabase, Some("RamenApp")),
+        KeyBinding::new("secondary-shift-k", OpenConnection, Some("RamenApp")),
+        KeyBinding::new("secondary-n", NewConnection, Some("RamenApp")),
+        KeyBinding::new("secondary-o", OpenSqlFile, Some("RamenApp")),
+        KeyBinding::new("secondary-shift-s", SaveQueryAs, Some("RamenApp")),
+        KeyBinding::new("secondary-shift-o", OpenConnections, Some("RamenApp")),
         // Filter bar keys (shown in the bar). "FilterBar > Input" so they win
         // over the text field's own ⌘← / ⌘→ / ⌘↵ while typing a filter.
         KeyBinding::new("secondary-i", FilterInsert, Some("FilterBar > Input")),
@@ -166,58 +166,62 @@ pub fn bind_keys(cx: &mut App) {
         // Grid paging (text fields keep ⌘← / ⌘→ for line start / end).
         KeyBinding::new("secondary-left", PrevPage, Some("DataTable")),
         KeyBinding::new("secondary-right", NextPage, Some("DataTable")),
-        KeyBinding::new("secondary-1", ConnectRecent1, Some("TuskApp")),
-        KeyBinding::new("secondary-2", ConnectRecent2, Some("TuskApp")),
-        KeyBinding::new("secondary-3", ConnectRecent3, Some("TuskApp")),
-        KeyBinding::new("secondary-4", ConnectRecent4, Some("TuskApp")),
-        KeyBinding::new("secondary-5", ConnectRecent5, Some("TuskApp")),
-        KeyBinding::new("escape", CloseOverlay, Some("TuskApp")),
+        KeyBinding::new("secondary-1", ConnectRecent1, Some("RamenApp")),
+        KeyBinding::new("secondary-2", ConnectRecent2, Some("RamenApp")),
+        KeyBinding::new("secondary-3", ConnectRecent3, Some("RamenApp")),
+        KeyBinding::new("secondary-4", ConnectRecent4, Some("RamenApp")),
+        KeyBinding::new("secondary-5", ConnectRecent5, Some("RamenApp")),
+        KeyBinding::new("escape", CloseOverlay, Some("RamenApp")),
         // A cell / structure / index editor: Escape cancels the edit (the
         // input would otherwise keep it open).
         KeyBinding::new("escape", CloseOverlay, Some("DataTable > Input")),
         KeyBinding::new("escape", CloseOverlay, Some("PreviewSheet > Input")),
-        KeyBinding::new("secondary-t", NewSqlTab, Some("TuskApp")),
-        KeyBinding::new("secondary-w", CloseTab, Some("TuskApp")),
-        KeyBinding::new("secondary-r", ReloadWorkspace, Some("TuskApp")),
-        KeyBinding::new("secondary-alt-r", RefreshActive, Some("TuskApp")),
-        KeyBinding::new("secondary-shift-r", Reconnect, Some("TuskApp")),
-        KeyBinding::new("secondary-shift-\\", ShowAllTabs, Some("TuskApp")),
-        KeyBinding::new("secondary-shift-d", SplitPaneRight, Some("TuskApp")),
-        KeyBinding::new("secondary-alt-]", NextPane, Some("TuskApp")),
-        KeyBinding::new("secondary-alt-[", NextPane, Some("TuskApp")),
-        KeyBinding::new("secondary-alt-ü", NextPane, Some("TuskApp")),
-        KeyBinding::new("secondary-alt-ğ", NextPane, Some("TuskApp")),
-        KeyBinding::new("secondary-.", ProcessList, Some("TuskApp")),
+        KeyBinding::new("secondary-t", NewSqlTab, Some("RamenApp")),
+        KeyBinding::new("secondary-w", CloseTab, Some("RamenApp")),
+        KeyBinding::new("secondary-r", ReloadWorkspace, Some("RamenApp")),
+        KeyBinding::new("secondary-alt-r", RefreshActive, Some("RamenApp")),
+        KeyBinding::new("secondary-shift-r", Reconnect, Some("RamenApp")),
+        KeyBinding::new("secondary-shift-\\", ShowAllTabs, Some("RamenApp")),
+        KeyBinding::new("secondary-shift-d", SplitPaneRight, Some("RamenApp")),
+        KeyBinding::new("secondary-alt-]", NextPane, Some("RamenApp")),
+        KeyBinding::new("secondary-alt-[", NextPane, Some("RamenApp")),
+        KeyBinding::new("secondary-alt-ü", NextPane, Some("RamenApp")),
+        KeyBinding::new("secondary-alt-ğ", NextPane, Some("RamenApp")),
+        KeyBinding::new("secondary-.", ProcessList, Some("RamenApp")),
         KeyBinding::new("secondary-.", ProcessList, Some("DataTable")),
         // The editor's own ⌘. (code actions) has nothing to offer for SQL.
-        KeyBinding::new("secondary-.", ProcessList, Some("TuskApp > Input")),
+        KeyBinding::new("secondary-.", ProcessList, Some("RamenApp > Input")),
         KeyBinding::new("escape", CloseOverlay, Some("ProcessList")),
         KeyBinding::new("escape", CloseOverlay, Some("DbSearch > Input")),
-        KeyBinding::new("secondary-alt-.", Disconnect, Some("TuskApp")),
-        KeyBinding::new("secondary-]", NextTab, Some("TuskApp")),
-        KeyBinding::new("secondary-[", PrevTab, Some("TuskApp")),
-        KeyBinding::new("secondary-6", TabAt6, Some("TuskApp")),
-        KeyBinding::new("secondary-7", TabAt7, Some("TuskApp")),
-        KeyBinding::new("secondary-8", TabAt8, Some("TuskApp")),
-        KeyBinding::new("secondary-9", TabAtLast, Some("TuskApp")),
-        KeyBinding::new("ctrl-cmd-left", GoBack, Some("TuskApp")),
-        KeyBinding::new("ctrl-cmd-right", GoForward, Some("TuskApp")),
-        KeyBinding::new("ctrl-cmd-[", ShowData, Some("TuskApp")),
-        KeyBinding::new("ctrl-cmd-]", ShowStructure, Some("TuskApp")),
+        KeyBinding::new("secondary-alt-.", Disconnect, Some("RamenApp")),
+        KeyBinding::new("secondary-]", NextTab, Some("RamenApp")),
+        KeyBinding::new("secondary-[", PrevTab, Some("RamenApp")),
+        KeyBinding::new("secondary-6", TabAt6, Some("RamenApp")),
+        KeyBinding::new("secondary-7", TabAt7, Some("RamenApp")),
+        KeyBinding::new("secondary-8", TabAt8, Some("RamenApp")),
+        KeyBinding::new("secondary-9", TabAtLast, Some("RamenApp")),
+        KeyBinding::new("ctrl-cmd-left", GoBack, Some("RamenApp")),
+        KeyBinding::new("ctrl-cmd-right", GoForward, Some("RamenApp")),
+        KeyBinding::new("ctrl-cmd-[", ShowData, Some("RamenApp")),
+        KeyBinding::new("ctrl-cmd-]", ShowStructure, Some("RamenApp")),
         // Turkish Q layout: the [ / ] keys type ğ / ü (TablePlus gets these
         // through the menu's key-equivalent mapping).
-        KeyBinding::new("secondary-ü", NextTab, Some("TuskApp")),
-        KeyBinding::new("secondary-ğ", PrevTab, Some("TuskApp")),
-        KeyBinding::new("ctrl-cmd-ğ", ShowData, Some("TuskApp")),
-        KeyBinding::new("ctrl-cmd-ü", ShowStructure, Some("TuskApp")),
-        KeyBinding::new("secondary-shift-backspace", DiscardChanges, Some("TuskApp")),
-        KeyBinding::new("secondary-alt-p", PreviewChanges, Some("TuskApp")),
+        KeyBinding::new("secondary-ü", NextTab, Some("RamenApp")),
+        KeyBinding::new("secondary-ğ", PrevTab, Some("RamenApp")),
+        KeyBinding::new("ctrl-cmd-ğ", ShowData, Some("RamenApp")),
+        KeyBinding::new("ctrl-cmd-ü", ShowStructure, Some("RamenApp")),
+        KeyBinding::new(
+            "secondary-shift-backspace",
+            DiscardChanges,
+            Some("RamenApp"),
+        ),
+        KeyBinding::new("secondary-alt-p", PreviewChanges, Some("RamenApp")),
         // ⌘↵ runs the statement under the cursor (or the
         // selection), ⇧⌘↵ runs the whole editor.
-        KeyBinding::new("secondary-enter", RunCurrent, Some("TuskApp")),
-        KeyBinding::new("secondary-shift-enter", RunAll, Some("TuskApp")),
+        KeyBinding::new("secondary-enter", RunCurrent, Some("RamenApp")),
+        KeyBinding::new("secondary-shift-enter", RunAll, Some("RamenApp")),
         // The gpui-base input layer binds secondary-enter (cmd+enter on macOS)
-        // in its own "Input" context, which shadows TuskApp while the SQL
+        // in its own "Input" context, which shadows RamenApp while the SQL
         // editor is focused — exactly when users press it. Bind there too so
         // ⌘↵ always runs. (The keyboard action below ignores it while the
         // command palette is open.)
@@ -229,12 +233,12 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("secondary-alt-/", ToggleBlockComment, Some("Input")),
         // Turkish Q: "/" is shift-7, which arrives as the US shifted key "&".
         KeyBinding::new("secondary-&", ToggleLineComment, Some("Input")),
-        KeyBinding::new("secondary-=", IncreaseFontSize, Some("TuskApp")),
-        KeyBinding::new("secondary-+", IncreaseFontSize, Some("TuskApp")),
+        KeyBinding::new("secondary-=", IncreaseFontSize, Some("RamenApp")),
+        KeyBinding::new("secondary-+", IncreaseFontSize, Some("RamenApp")),
         // Turkish Q: "=" is shift-0, which arrives as the US shifted key ")".
-        KeyBinding::new("secondary-)", IncreaseFontSize, Some("TuskApp")),
-        KeyBinding::new("secondary--", DecreaseFontSize, Some("TuskApp")),
-        KeyBinding::new("secondary-0", ResetFontSize, Some("TuskApp")),
+        KeyBinding::new("secondary-)", IncreaseFontSize, Some("RamenApp")),
+        KeyBinding::new("secondary--", DecreaseFontSize, Some("RamenApp")),
+        KeyBinding::new("secondary-0", ResetFontSize, Some("RamenApp")),
         // Structure data_type editor: arrows move through the type list,
         // Enter takes the highlighted type (registered after the kit, so
         // these win over the input's own up / down / enter).
@@ -251,38 +255,38 @@ pub fn bind_keys(cx: &mut App) {
         // The popover around the picker binds Space to "toggle", which would
         // close it instead of typing a space into the search box.
         KeyBinding::new("space", NoAction, Some("ConnPicker > Input")),
-        KeyBinding::new("secondary-l", ToggleAiPanel, Some("TuskApp")),
-        KeyBinding::new("secondary-shift-l", SendToChat, Some("TuskApp")),
+        KeyBinding::new("secondary-l", ToggleAiPanel, Some("RamenApp")),
+        KeyBinding::new("secondary-shift-l", SendToChat, Some("RamenApp")),
         KeyBinding::new("down", TypePickDown, Some("TypePicker > Input")),
         KeyBinding::new("enter", TypePickConfirm, Some("TypePicker > Input")),
         // ⌘S commits every pending grid / structure / sidebar change.
-        KeyBinding::new("secondary-s", SaveChanges, Some("TuskApp")),
+        KeyBinding::new("secondary-s", SaveChanges, Some("RamenApp")),
         KeyBinding::new(
             "secondary-z",
             gpui_kit::component::input::Undo,
-            Some("TuskApp"),
+            Some("RamenApp"),
         ),
         KeyBinding::new(
             "secondary-shift-z",
             gpui_kit::component::input::Redo,
-            Some("TuskApp"),
+            Some("RamenApp"),
         ),
         KeyBinding::new("secondary-q", Quit, None),
         KeyBinding::new("secondary-h", HideApp, None),
         KeyBinding::new("secondary-,", OpenSettings, None),
-        KeyBinding::new("secondary-b", ToggleSidebar, Some("TuskApp")),
-        KeyBinding::new("secondary-shift-1", ShowTablesPanel, Some("TuskApp")),
-        KeyBinding::new("secondary-shift-2", ShowViewsPanel, Some("TuskApp")),
-        KeyBinding::new("secondary-shift-3", ShowFunctionsPanel, Some("TuskApp")),
-        KeyBinding::new("secondary-alt-1", ShowData, Some("TuskApp")),
-        KeyBinding::new("secondary-alt-2", ShowStructure, Some("TuskApp")),
-        KeyBinding::new("secondary-f", ToggleFilters, Some("TuskApp")),
-        KeyBinding::new("secondary-shift-c", ToggleConsole, Some("TuskApp")),
-        KeyBinding::new("secondary-shift-m", ToggleProblems, Some("TuskApp")),
-        KeyBinding::new("secondary-y", ShowHistory, Some("TuskApp")),
-        KeyBinding::new("secondary-shift-j", ToggleRowDetail, Some("TuskApp")),
+        KeyBinding::new("secondary-b", ToggleSidebar, Some("RamenApp")),
+        KeyBinding::new("secondary-shift-1", ShowTablesPanel, Some("RamenApp")),
+        KeyBinding::new("secondary-shift-2", ShowViewsPanel, Some("RamenApp")),
+        KeyBinding::new("secondary-shift-3", ShowFunctionsPanel, Some("RamenApp")),
+        KeyBinding::new("secondary-alt-1", ShowData, Some("RamenApp")),
+        KeyBinding::new("secondary-alt-2", ShowStructure, Some("RamenApp")),
+        KeyBinding::new("secondary-f", ToggleFilters, Some("RamenApp")),
+        KeyBinding::new("secondary-shift-c", ToggleConsole, Some("RamenApp")),
+        KeyBinding::new("secondary-shift-m", ToggleProblems, Some("RamenApp")),
+        KeyBinding::new("secondary-y", ShowHistory, Some("RamenApp")),
+        KeyBinding::new("secondary-shift-j", ToggleRowDetail, Some("RamenApp")),
         KeyBinding::new("secondary-shift-j", ToggleRowDetail, Some("DataTable")),
-        // The grid and the editor shadow TuskApp for these; bind there too.
+        // The grid and the editor shadow RamenApp for these; bind there too.
         // In the grid ⇧⌘C copies the selected cells (the console keeps ⇧⌘C
         // everywhere else).
         KeyBinding::new("secondary-c", GridCopy, Some("DataTable")),

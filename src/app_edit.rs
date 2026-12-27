@@ -1,4 +1,4 @@
-//! Workspace editing (child module of `app`, so it sees TuskApp's fields):
+//! Workspace editing (child module of `app`, so it sees RamenApp's fields):
 //! Data/Structure switch, filter bar, pending sidebar drops/renames, Delete
 //! key and the ⌘S save that commits everything in one transaction.
 
@@ -59,7 +59,7 @@ fn icon_btn(id: impl Into<ElementId>, icon: IconName, enabled: bool, cx: &App) -
         .child(Icon::new(icon).size(px(14.)))
 }
 
-impl TuskApp {
+impl RamenApp {
     pub(super) fn grid_tab(&self, ix: usize) -> Option<&DataTab> {
         match self.tabs.get(ix) {
             Some(WorkspaceTab::Grid(g)) => Some(g),
@@ -233,7 +233,7 @@ impl TuskApp {
         };
         cx.spawn(async move |weak, cx: &mut AsyncApp| {
             let rows = db::fetch_indexes(&pool, &schema, &table).await;
-            let _ = weak.update(cx, |this: &mut TuskApp, cx| {
+            let _ = weak.update(cx, |this: &mut RamenApp, cx| {
                 match rows {
                     Ok(defs) => {
                         let n = defs.len();
@@ -1445,7 +1445,7 @@ impl TuskApp {
                     .child(Checkbox::new(("flt-on", row_ix)).checked(enabled).on_click(
                         move |checked, _, cx| {
                             let checked = *checked;
-                            let view = cx.global::<TuskHandle>().0.clone();
+                            let view = cx.global::<RamenHandle>().0.clone();
                             view.update(cx, |this, cx| {
                                 if let Some(tab) = this.grid_tab_mut(ix)
                                     && let Some(r) = tab.filters.rows.get_mut(row_ix)
@@ -1781,7 +1781,7 @@ impl TuskApp {
                                     .small()
                                     .w_full()
                                     .on_click(move |_, _, cx| {
-                                        let view = cx.global::<TuskHandle>().0.clone();
+                                        let view = cx.global::<RamenHandle>().0.clone();
                                         view.update(cx, |this, cx| this.apply_page_inputs(ix, cx));
                                     }),
                             )

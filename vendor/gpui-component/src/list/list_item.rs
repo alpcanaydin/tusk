@@ -185,7 +185,7 @@ impl RenderOnce for ListItem {
             .gap_x_1()
             .py_1()
             .px_3()
-            // Tusk patch: menu / list rows at the 0.875rem label size.
+            // Ramen patch: menu / list rows at the 0.875rem label size.
             .text_sm()
             .text_color(cx.theme().foreground)
             .relative()
@@ -193,7 +193,7 @@ impl RenderOnce for ListItem {
             .justify_between()
             .refine_style(&self.style)
             .when(is_selectable, |this| {
-                // Tusk patch: pointer cursor on clickable, enabled items.
+                // Ramen patch: pointer cursor on clickable, enabled items.
                 this.when(self.on_click.is_some(), |this| this.cursor_pointer())
                     .when_some(self.on_click, |this, on_click| this.on_click(on_click))
                     .when_some(self.on_mouse_enter, |this, on_mouse_enter| {

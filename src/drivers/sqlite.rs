@@ -416,7 +416,7 @@ impl Driver for Sqlite {
 mod tests {
     #[test]
     fn live_sqlite_file() {
-        let dir = std::env::temp_dir().join(format!("tusk-sqlite-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ramen-sqlite-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("t.db");
         let _ = std::fs::remove_file(&path);

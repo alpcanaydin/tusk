@@ -64,9 +64,9 @@ impl Drop for Tunnel {
     }
 }
 
-/// `~/.ssh/known_hosts`, or `$TUSK_KNOWN_HOSTS` (tests use a temp file).
+/// `~/.ssh/known_hosts`, or `$RAMEN_KNOWN_HOSTS` (tests use a temp file).
 fn known_hosts_file() -> PathBuf {
-    std::env::var_os("TUSK_KNOWN_HOSTS")
+    std::env::var_os("RAMEN_KNOWN_HOSTS")
         .map(PathBuf::from)
         .unwrap_or_else(|| expand_home("~/.ssh/known_hosts"))
 }

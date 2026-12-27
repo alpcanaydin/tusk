@@ -85,7 +85,7 @@ pub trait TableDelegate: Sized + 'static {
             .child(self.column(col_ix, cx).name.clone())
     }
 
-    /// Tusk patch: the height of one header row, or None for the table's
+    /// Ramen patch: the height of one header row, or None for the table's
     /// row height. A delegate whose headers show a second line (column
     /// comments) returns a taller value.
     fn header_row_height(&self, _cx: &App) -> Option<Pixels> {
@@ -104,7 +104,7 @@ pub trait TableDelegate: Sized + 'static {
         div().id(("row", row_ix))
     }
 
-    /// Tusk patch: a row background painted over stripes, hover and the
+    /// Ramen patch: a row background painted over stripes, hover and the
     /// selection tint (pending delete / insert / edit markers).
     fn row_tint(&self, row_ix: usize, selected: bool, cx: &App) -> Option<Hsla> {
         let _ = (row_ix, selected, cx);
@@ -199,7 +199,7 @@ pub trait TableDelegate: Sized + 'static {
     fn load_more(&mut self, window: &mut Window, cx: &mut Context<TableState<Self>>) {}
 
     /// Render the last empty column, default to empty.
-    /// Tusk patch: a double-click on the empty filler rows below the data
+    /// Ramen patch: a double-click on the empty filler rows below the data
     /// (used to add a new row). Returns the added row to select its first
     /// cell. Default: nothing.
     fn filler_double_clicked(
