@@ -36,7 +36,7 @@ impl ConnPicker {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let query = cx.new(|cx| InputState::new(window, cx).placeholder("Search connections…"));
+        let query = cx.new(|cx| InputState::new(window, cx).placeholder(tr!("conn.search_ph")));
         let _sub = cx.subscribe_in(
             &query,
             window,
@@ -186,7 +186,7 @@ impl Render for ConnPicker {
         .track_scroll(&self.scroll)
         .h(px(n.clamp(1, SHOWN) as f32 * row_h));
 
-        let action_row = |id: &'static str, label: &'static str, make: fn() -> Box<dyn Action>| {
+        let action_row = |id: &'static str, label: String, make: fn() -> Box<dyn Action>| {
             div()
                 .id(id)
                 .w_full()
@@ -220,29 +220,33 @@ impl Render for ConnPicker {
                     .p_2()
                     .text_caption()
                     .text_color(muted)
-                    .child("No match")
+                    .child(tr!("conn_picker.none"))
                     .into_any_element()
             } else {
                 list.into_any_element()
             })
             .child(div().h(px(1.)).mx_1().bg(t.border))
-            .child(action_row("conn-picker-new", "New Connection…", || {
-                Box::new(NewConnection)
-            }))
+            .child(action_row(
+                "conn-picker-new",
+                tr!("menu.file.new_connection"),
+                || Box::new(NewConnection),
+            ))
             .child(action_row(
                 "conn-picker-backup",
-                "Backup Database…",
+                tr!("menu.file.backup"),
                 || Box::new(BackupDatabase),
             ))
             .child(action_row(
                 "conn-picker-restore",
-                "Restore Database…",
+                tr!("menu.file.restore"),
                 || Box::new(RestoreDatabase),
             ))
             .child(div().h(px(1.)).mx_1().bg(t.border))
-            .child(action_row("conn-picker-disconnect", "Disconnect", || {
-                Box::new(Disconnect)
-            }))
+            .child(action_row(
+                "conn-picker-disconnect",
+                tr!("menu.connection.disconnect"),
+                || Box::new(Disconnect),
+            ))
     }
 }
 

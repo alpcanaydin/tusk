@@ -698,7 +698,7 @@ impl GridDelegate {
                 let Some(m) = self.metas.get(*col) else {
                     continue;
                 };
-                params.push(v.clone());
+                params.push(cell_edit::param_for(&m.sql_type, v.clone()));
                 cols.push(d.quote(&m.name));
                 vals.push(d.param(params.len(), Some(&m.sql_type)));
             }
@@ -728,7 +728,7 @@ impl GridDelegate {
                 .iter()
                 .filter_map(|(col, v)| {
                     let m = self.metas.get(*col)?;
-                    params.push(v.clone());
+                    params.push(cell_edit::param_for(&m.sql_type, v.clone()));
                     Some(format!(
                         "{} = {}",
                         d.quote(&m.name),
@@ -1167,7 +1167,9 @@ pub(crate) fn cell_text(v: &Value) -> String {
             let inner: Vec<String> = a.iter().map(cell_text).collect();
             format!("{{{}}}", inner.join(","))
         }
-        Value::Array(_) | Value::Object(_) => json_preview(v),
+        // The whole document: this text is what gets edited, copied, exported
+        // and written back. The grid draws its own short preview.
+        Value::Array(_) | Value::Object(_) => v.to_string(),
     }
 }
 
@@ -1274,7 +1276,13 @@ pub(crate) fn render_value(
         }
         Value::Array(_) => base
             .text_color(t.colors.foreground)
-            .child(truncate_chars(&cell_text(v), 160))
+            .child(
+                if crate::db::dialect() == crate::engine::Dialect::Postgres {
+                    truncate_chars(&cell_text(v), 160)
+                } else {
+                    json_preview(v)
+                },
+            )
             .into_any_element(),
         Value::Object(_) => base
             .text_color(t.colors.muted_foreground)
@@ -1476,10 +1484,7 @@ impl TableDelegate for GridDelegate {
                             .max_w(px(380.))
                             .child(div().font_weight(FontWeight::MEDIUM).child(name))
                             .children(rows.into_iter().map(|(k, v)| {
-                                h_flex()
-                                    .gap_2()
-                                    .child(div().opacity(0.7).child(k))
-                                    .child(v)
+                                h_flex().gap_2().child(div().opacity(0.7).child(k)).child(v)
                             }))
                             .when_some(comment, |this, c| {
                                 this.child(
@@ -1932,19 +1937,15 @@ mod live_save_tests {
         for cmd in ["FLUSHDB", "SET user:1 alice@x", "EXPIRE user:1 3600"] {
             rt.block_on(d.query_rows(cmd.into(), 1)).unwrap();
         }
-        let mut g = GridDelegate::new(db.clone(), "db3".into(), "keys".into(), true);
-        g.metas = rt.block_on(d.columns("db3".into(), "keys".into())).unwrap();
-        let original = vec![
-            Value::from("user:1"),
-            Value::from("string"),
-            Value::from(3600),
-            Value::from("alice@x"),
-        ];
+        let mut g = GridDelegate::new(db.clone(), "db3".into(), "user:1".into(), true);
+        g.metas = rt
+            .block_on(d.columns("db3".into(), "user:1".into()))
+            .unwrap();
         g.edits.insert(
-            "pk:[\"user:1\"]".into(),
+            "pk:[\"alice@x\"]".into(),
             RowEdit {
-                original,
-                changes: BTreeMap::from([(3, Some("carol@x".to_string()))]),
+                original: vec![Value::from("alice@x")],
+                changes: BTreeMap::from([(0, Some("carol@x".to_string()))]),
             },
         );
         let stmts = g.save_statements();

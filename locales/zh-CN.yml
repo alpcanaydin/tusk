@@ -110,6 +110,9 @@ settings:
   stripes:
     title: 隔行变色
     description: 每隔一行交替显示底色。
+  redis_page:
+    title: Redis 每页键数
+    description: Redis 侧边栏每次加载的键数（点击“Load more”可继续加载）。
   column_comments:
     title: 显示列注释
     description: 在列标题中、列名下方显示列注释。较长的注释会被截断，将鼠标悬停在列标题上可查看全文。
@@ -519,7 +522,10 @@ feature:
   search_database: 在数据库中搜索
   user_management: 用户管理
 
+conn_picker:
+  none: 无匹配项
 sidebar:
+  keys: 键
   loading: 正在加载对象…
   empty: 此模式中没有 %{kind}。
   header: "%{title}（%{count}）"

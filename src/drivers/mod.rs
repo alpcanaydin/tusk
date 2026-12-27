@@ -78,6 +78,25 @@ pub trait Driver: Send + Sync + 'static {
     /// Parameterised statements, in one transaction where the engine has them.
     fn batch(&self, stmts: Vec<Stmt>) -> Fut<u64>;
     fn script(&self, kind: ObjKind, schema: String, name: String, which: Script) -> Fut<String>;
+    /// Redis: a page of keys from SCAN `cursor` ("0" starts) matching the
+    /// glob `pattern` (empty = all); `all` reads on to the end.
+    fn scan_keys(
+        &self,
+        _schema: String,
+        _cursor: String,
+        _pattern: String,
+        _all: bool,
+    ) -> Fut<ObjectTree> {
+        Box::pin(async { Ok(ObjectTree::default()) })
+    }
+    /// Redis: a key's seconds to live (-1 never expires, -2 no such key).
+    fn key_ttl(&self, _schema: String, _key: String) -> Fut<i64> {
+        Box::pin(async { Err("No TTL on this engine.".into()) })
+    }
+    /// Redis: expire a key in `ttl` seconds (None: never).
+    fn set_key_ttl(&self, _schema: String, _key: String, _ttl: Option<i64>) -> Fut<()> {
+        Box::pin(async { Err("No TTL on this engine.".into()) })
+    }
 
     /// Can a SELECT's result be edited in place (one table, key present)?
     /// Whether a query's result can be edited in place (and how its columns
@@ -350,44 +369,45 @@ pub enum GridOp {
     },
 }
 
+/// `"a"."b"` → (["a", "b"], rest).
+pub fn quoted_path(s: &str) -> Option<(Vec<String>, &str)> {
+    let mut s = s.trim_start();
+    let mut parts = Vec::new();
+    loop {
+        // `"name"` or (BigQuery / MySQL style) `` `name` ``.
+        let q = s.chars().next().filter(|c| *c == '"' || *c == '`')?;
+        let rest = &s[1..];
+        let mut out = String::new();
+        let mut chars = rest.char_indices();
+        let end = loop {
+            let (i, c) = chars.next()?;
+            if c == q {
+                if rest[i + 1..].starts_with(q) {
+                    out.push(q);
+                    chars.next();
+                    continue;
+                }
+                break i + 1;
+            }
+            out.push(c);
+        };
+        s = &rest[end..];
+        parts.push(out);
+        match s.strip_prefix('.') {
+            Some(r) => s = r,
+            None => return Some((parts, s)),
+        }
+    }
+}
+
 /// Parse a grid statement (see [`GridOp`]); `None` for anything else.
 pub fn parse_grid_stmt(stmt: &Stmt) -> Option<GridOp> {
     let sql = stmt.sql.trim();
     let mut params = stmt.params.iter().cloned();
     // `"a"."b"` → last part; returns (name, rest).
     fn ident(s: &str) -> Option<(String, &str)> {
-        let (mut parts, rest) = path(s)?;
+        let (mut parts, rest) = quoted_path(s)?;
         Some((parts.pop()?, rest))
-    }
-    // `"a"."b"` → (["a", "b"], rest).
-    fn path(s: &str) -> Option<(Vec<String>, &str)> {
-        let mut s = s.trim_start();
-        let mut parts = Vec::new();
-        loop {
-            // `"name"` or (BigQuery / MySQL style) `` `name` ``.
-            let q = s.chars().next().filter(|c| *c == '"' || *c == '`')?;
-            let rest = &s[1..];
-            let mut out = String::new();
-            let mut chars = rest.char_indices();
-            let end = loop {
-                let (i, c) = chars.next()?;
-                if c == q {
-                    if rest[i + 1..].starts_with(q) {
-                        out.push(q);
-                        chars.next();
-                        continue;
-                    }
-                    break i + 1;
-                }
-                out.push(c);
-            };
-            s = &rest[end..];
-            parts.push(out);
-            match s.strip_prefix('.') {
-                Some(r) => s = r,
-                None => return Some((parts, s)),
-            }
-        }
     }
     // `"a" = ?, "b" = ?` (sep `,` or `AND`).
     fn pairs(
@@ -410,7 +430,7 @@ pub fn parse_grid_stmt(stmt: &Stmt) -> Option<GridOp> {
     }
     // Target table (+ schema when qualified).
     fn target(s: &str) -> Option<(Option<String>, String, &str)> {
-        let (mut parts, rest) = path(s)?;
+        let (mut parts, rest) = quoted_path(s)?;
         let table = parts.pop()?;
         Some((parts.pop(), table, rest))
     }

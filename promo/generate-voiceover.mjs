@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 const env = Object.fromEntries(readFileSync(`${homedir()}/.config/tusk-promo.env`, "utf8")
   .split("\n").filter((l) => l.includes("=")).map((l) => [l.slice(0, l.indexOf("=")).trim(), l.slice(l.indexOf("=") + 1).trim()]));
 const key = env.ELEVENLABS_API_KEY ?? env.ELEVANLAB_API_KEY;
-const voiceId = "cjVigY5qzO86Huf0OWal"; // Eric: smooth, trustworthy
+const voiceId = "l7kNoIfnJKPg7779LI2t"; // Eddie - Natural and Helpful (official replacement for expiring Eric)
 const force = process.argv.includes("--force");
 for (const scene of JSON.parse(readFileSync("script.json", "utf8"))) {
   const out = `public/vo/${scene.id}.mp3`;

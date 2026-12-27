@@ -113,6 +113,8 @@ pub struct Prefs {
     /// Keep each column's comment in the header, below its name.
     pub grid_show_column_comments: bool,
     pub null_text: String,
+    /// Redis keys loaded per sidebar page (SCAN), more on "Load more".
+    pub redis_keys_per_page: u32,
     // ---- safe mode ----
     /// Ask before DROP / TRUNCATE / ALTER and UPDATE / DELETE without WHERE.
     pub confirm_destructive: bool,
@@ -192,6 +194,7 @@ impl Default for Prefs {
             grid_stripes: true,
             grid_show_column_comments: false,
             null_text: "NULL".to_string(),
+            redis_keys_per_page: 500,
             confirm_destructive: true,
             confirm_save: false,
             accent: "Teal".to_string(),
@@ -243,6 +246,7 @@ impl Prefs {
         }
         self.editor_tab_size = self.editor_tab_size.clamp(1, 8);
         self.query_timeout_secs = self.query_timeout_secs.min(86_400);
+        self.redis_keys_per_page = self.redis_keys_per_page.clamp(50, 50_000);
         if self.gpu_device.len() != 4 || !self.gpu_device.bytes().all(|c| c.is_ascii_hexdigit()) {
             self.gpu_device.clear();
         }
@@ -983,6 +987,22 @@ impl SettingsWindow {
                         .default_value(SharedString::from(d.null_text.clone())),
                     )
                     .description(tr!("settings.null_display.description")),
+                )
+                .item(
+                    SettingItem::new(
+                        tr!("settings.redis_page.title"),
+                        SettingField::number_input(
+                            NumberFieldOptions {
+                                min: 50.,
+                                max: 50_000.,
+                                step: 100.,
+                            },
+                            |_| get().redis_keys_per_page as f64,
+                            |v, cx| update(cx, |p| p.redis_keys_per_page = v as u32),
+                        )
+                        .default_value(d.redis_keys_per_page as f64),
+                    )
+                    .description(tr!("settings.redis_page.description")),
                 ),
         );
         let safety = SettingPage::new(tr!("settings.page.safe_mode"))
