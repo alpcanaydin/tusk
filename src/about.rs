@@ -8,6 +8,9 @@ use gpui_kit::*;
 use crate::icons::DbIcon;
 use crate::tr;
 
+/// Who makes Ramen; linked from the window.
+const SITE: &str = "https://reyz.ai";
+
 #[derive(Default)]
 struct OpenAbout(Option<AnyWindowHandle>);
 impl Global for OpenAbout {}
@@ -26,7 +29,7 @@ impl AboutWindow {
         {
             return;
         }
-        let bounds = Bounds::centered(None, size(px(300.), px(220.)), cx);
+        let bounds = Bounds::centered(None, size(px(300.), px(240.)), cx);
         let result = cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -87,6 +90,24 @@ impl Render for AboutWindow {
                             .text_size(px(12.))
                             .text_color(t.muted_foreground)
                             .child(tr!("about.version", version = env!("CARGO_PKG_VERSION"))),
+                    )
+                    .child(
+                        div()
+                            .pt(px(6.))
+                            .flex()
+                            .gap(px(4.))
+                            .text_size(px(12.))
+                            .text_color(t.muted_foreground)
+                            .child(tr!("about.by"))
+                            .child(
+                                div()
+                                    .id("about-site")
+                                    .cursor_pointer()
+                                    .text_color(t.link)
+                                    .hover(|s| s.underline())
+                                    .on_click(|_, _, cx| cx.open_url(SITE))
+                                    .child("reyz.ai"),
+                            ),
                     ),
             )
     }

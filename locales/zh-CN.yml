@@ -393,6 +393,7 @@ whats_new:
 # 「关于」窗口。应用名与版本号保持原样。
 about:
   version: 版本 %{version}
+  by: 出品方：
 
 conn:
   wallet_no_pem: "钱包中没有 ewallet.pem。请从 Oracle Cloud 重新下载，或自行生成：openssl pkcs12 -in ewallet.p12 -out ewallet.pem"

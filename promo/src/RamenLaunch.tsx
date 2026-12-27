@@ -80,7 +80,7 @@ const presentation = (k: CutKind): any => {
     case "rise":
       return slide({ direction: "from-bottom" });
     case "push":
-      return pushCut({ flashColor: "#8b7cf6", flashOpacity: 0.35 });
+      return pushCut({ flashColor: "#f7b04a", flashOpacity: 0.35 });
     default:
       return fade();
   }
@@ -293,7 +293,7 @@ const Intro: React.FC = () => {
       <Headline x={0} y={690} w={1920} scrim>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 26 }}>
-            <Img src={staticFile("logo.png")} style={{ width: 112, height: 112, opacity: interpolate(frame, [b(0.5), b(1)], [0, 1], clamp), filter: "drop-shadow(0 16px 40px rgba(110,90,255,0.55))" }} />
+            <Img src={staticFile("logo.png")} style={{ width: 112, height: 112, opacity: interpolate(frame, [b(0.5), b(1)], [0, 1], clamp), filter: "drop-shadow(0 16px 40px rgba(207,111,18,0.55))" }} />
             <Kinetic text="Meet Ramen." at={b(0.5)} size={112} accent={[1]} />
           </div>
           <Kinetic text="Faster. Native. Free." at={b(2.5)} size={60} weight={700} align="center" accent={[2]} stagger={Math.round(BEAT * 0.5)} />
@@ -306,8 +306,8 @@ const Intro: React.FC = () => {
               fontWeight: 600,
               fontSize: 34,
               color: "white",
-              background: "rgba(139,124,246,0.28)",
-              boxShadow: "0 0 0 1px rgba(139,124,246,0.6)",
+              background: "rgba(247,176,74,0.28)",
+              boxShadow: "0 0 0 1px rgba(247,176,74,0.6)",
               opacity: pill,
               translate: `0 ${(1 - pill) * 14}px`,
             }}
@@ -347,7 +347,7 @@ const Engines: React.FC = () => {
             { t: "Snowflake", c: "#5fd0f5" },
             { t: "MongoDB", c: "#6fd36a" },
             { t: "Redis", c: "#ff6b5e" },
-            { t: "20 databases.", c: "#c4b5fd" },
+            { t: "20 databases.", c: "#f7c67a" },
           ]}
         />
       </Headline>
@@ -675,10 +675,10 @@ const Outro: React.FC = () => {
       </AbsoluteFill>
       <AbsoluteFill style={{ background: `radial-gradient(60% 55% at 50% 50%, rgba(7,7,11,${0.85 * bg}) 0%, rgba(7,7,11,${0.4 * bg}) 100%)` }} />
       <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 14 }}>
-        <Img src={staticFile("logo.png")} style={{ width: 180, height: 180, opacity: a, scale: String(0.88 + 0.12 * a), filter: "drop-shadow(0 30px 60px rgba(110,90,255,0.5))" }} />
+        <Img src={staticFile("logo.png")} style={{ width: 180, height: 180, opacity: a, scale: String(0.88 + 0.12 * a), filter: "drop-shadow(0 30px 60px rgba(207,111,18,0.5))" }} />
         <Letters text="Ramen" at={b(1) - 6} size={140} />
         <div style={{ fontSize: 48, fontWeight: 600, color: "white", opacity: c, translate: `0 ${(1 - c) * 18}px` }}>
-          Free &amp; open source <span style={{ color: ACCENT }}>·</span> macOS
+          Free &amp; open source <span style={{ color: ACCENT }}>·</span> macOS, Windows, Linux
         </div>
         <div
           style={{
@@ -691,8 +691,8 @@ const Outro: React.FC = () => {
             opacity: c,
             padding: "18px 34px",
             borderRadius: 18,
-            background: "rgba(139,124,246,0.16)",
-            boxShadow: "0 0 0 1px rgba(139,124,246,0.55), 0 0 60px rgba(139,124,246,0.25)",
+            background: "rgba(247,176,74,0.16)",
+            boxShadow: "0 0 0 1px rgba(247,176,74,0.55), 0 0 60px rgba(247,176,74,0.25)",
           }}
         >
           github.com/reyzai/ramen
