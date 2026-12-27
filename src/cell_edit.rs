@@ -27,6 +27,7 @@ use serde_json::Value;
 
 use crate::db::GridColumnMeta;
 use crate::grid::cell_text;
+use crate::tr;
 
 pub(crate) const NULL_LABEL: &str = "NULL";
 
@@ -392,7 +393,10 @@ impl CellEditor {
                                                 .gap_2()
                                                 .px_1()
                                                 .child(
-                                                    div().text_sm().text_color(muted).child("Time"),
+                                                    div()
+                                                        .text_sm()
+                                                        .text_color(muted)
+                                                        .child(tr!("cell.time")),
                                                 )
                                                 .child(
                                                     div().flex_1().child(
@@ -459,11 +463,29 @@ pub fn change_for(value: Option<EditValue>, original: Option<&Value>) -> Option<
     }
 }
 
+/// MySQL / MariaDB `tinyint(1)` is shown and picked as `true` / `false`
+/// (a bool column) but stores 1 / 0; the server rejects the words.
+fn is_int_bool(sql_type: &str) -> bool {
+    sql_type.eq_ignore_ascii_case("tinyint(1)")
+}
+
+/// A pending value as the statement parameter for its column.
+pub fn param_for(sql_type: &str, value: Option<String>) -> Option<String> {
+    match value.as_deref() {
+        Some("true") if is_int_bool(sql_type) => Some("1".into()),
+        Some("false") if is_int_bool(sql_type) => Some("0".into()),
+        _ => value,
+    }
+}
+
 /// Why `text` can't go in a numeric column (`int4`, `numeric`, SQLite
 /// `INTEGER`…), or `None` when it can. Other types are left to the server.
 pub fn invalid_for(sql_type: &str, text: &str) -> Option<String> {
     let ty = sql_type.to_ascii_lowercase();
     let t = text.trim();
+    if is_int_bool(&ty) && matches!(t, "true" | "false") {
+        return None;
+    }
     let is_int = ["int", "serial"].iter().any(|k| ty.contains(k))
         && !ty.contains("interval")
         && !ty.contains("point");
@@ -473,17 +495,47 @@ pub fn invalid_for(sql_type: &str, text: &str) -> Option<String> {
     if is_int && !ty.starts_with('_') && !ty.ends_with("[]") {
         let digits = t.strip_prefix(['-', '+']).unwrap_or(t);
         if digits.is_empty() || !digits.chars().all(|c| c.is_ascii_digit()) {
-            return Some(format!("“{text}” isn't a whole number ({sql_type})."));
+            // "type" is a Rust keyword — the interpolation name must be a literal.
+            return Some(tr!("cell.not_integer", value = text, "type" = sql_type));
         }
     } else if is_num && !ty.starts_with('_') && !ty.ends_with("[]") && t.parse::<f64>().is_err() {
-        return Some(format!("“{text}” isn't a number ({sql_type})."));
+        return Some(tr!("cell.not_number", value = text, "type" = sql_type));
     }
     None
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{EditValue, change_for, invalid_for, split_date, split_time};
+    use super::{EditValue, change_for, invalid_for, param_for, split_date, split_time};
+
+    #[test]
+    fn mysql_tinyint1_takes_true_false_as_1_0() {
+        assert!(invalid_for("tinyint(1)", "false").is_none());
+        assert!(invalid_for("tinyint(1)", "1").is_none());
+        assert!(invalid_for("tinyint(1)", "x").is_some());
+        assert!(invalid_for("tinyint(4)", "false").is_some());
+        assert_eq!(
+            param_for("tinyint(1)", Some("false".into())),
+            Some("0".into())
+        );
+        assert_eq!(
+            param_for("tinyint(1)", Some("true".into())),
+            Some("1".into())
+        );
+        assert_eq!(param_for("tinyint(1)", None), None);
+        assert_eq!(
+            param_for("bool", Some("false".into())),
+            Some("false".into())
+        );
+    }
+
+    #[test]
+    fn long_json_is_edited_whole() {
+        let v = serde_json::json!({ "k": "x".repeat(300) });
+        let text = crate::grid::cell_text(&v);
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&text).unwrap(), v);
+        assert!(change_for(Some(EditValue::Text(text)), Some(&v)).is_none());
+    }
 
     #[test]
     fn numeric_columns_reject_text() {

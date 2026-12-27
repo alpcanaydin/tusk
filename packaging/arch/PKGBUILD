@@ -1,0 +1,39 @@
+# Maintainer: Tusk contributors
+pkgname=tusk
+pkgver=0.2.1
+pkgrel=1
+pkgdesc='GPU-rendered database client for Wayland and Xwayland'
+arch=('x86_64')
+url='https://github.com/alpcanaydin/tusk'
+license=('MIT')
+depends=('dbus' 'fontconfig' 'libxcb' 'libxkbcommon' 'libxkbcommon-x11' 'vulkan-icd-loader')
+makedepends=('rustup' 'clang' 'cmake' 'go' 'git' 'curl' 'pkgconf' 'wayland')
+optdepends=('gnome-keyring: save credentials with Secret Service'
+            'postgresql: backup and restore')
+options=('!lto')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('53b0e753a332de5bc20bbacf041ad8a24d6eaeffb6de773ddc264532cc355b64')
+
+prepare() {
+    cd "$pkgname-$pkgver"
+    cargo fetch --locked --target x86_64-unknown-linux-gnu
+}
+
+build() {
+    cd "$pkgname-$pkgver"
+    export CARGO_TARGET_DIR=target
+    cargo build --frozen --release
+    # The SQL language servers are downloaded and built here, so this needs network access.
+    scripts/bundle-pgls.sh "$srcdir/ls"
+    scripts/bundle-sqls.sh "$srcdir/ls"
+}
+
+package() {
+    cd "$pkgname-$pkgver"
+    install -Dm755 target/release/tusk -t "$pkgdir/usr/bin"
+    install -Dm755 "$srcdir/ls/postgres-language-server" "$srcdir/ls/sqls" -t "$pkgdir/usr/bin"
+    install -Dm644 assets/linux/tusk.desktop -t "$pkgdir/usr/share/applications"
+    install -Dm644 assets/icon/tusk-1024.png "$pkgdir/usr/share/icons/hicolor/1024x1024/apps/tusk.png"
+    install -Dm644 assets/icon/Tusk.icon/Assets/elephant.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/tusk.svg"
+    install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
+}

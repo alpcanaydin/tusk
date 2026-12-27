@@ -61,13 +61,15 @@ pub async fn connect(
             let roots = rustls::RootCertStore {
                 roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
             };
-            let tls = rustls::ClientConfig::builder_with_provider(Arc::new(
-                rustls::crypto::ring::default_provider(),
-            ))
-            .with_safe_default_protocol_versions()
-            .map_err(|e| e.to_string())?
-            .with_root_certificates(roots)
-            .with_no_client_auth();
+            // ring has no post-quantum key exchange, hence the deprecation; the
+            // other TLS clients here use it too, so stay on one provider.
+            #[allow(deprecated)]
+            let provider = rustls::crypto::ring::default_provider();
+            let tls = rustls::ClientConfig::builder_with_provider(Arc::new(provider))
+                .with_safe_default_protocol_versions()
+                .map_err(|e| e.to_string())?
+                .with_root_certificates(roots)
+                .with_no_client_auth();
             let (client, connection) = cfg
                 .connect(tokio_postgres_rustls::MakeRustlsConnect::new(tls))
                 .await
