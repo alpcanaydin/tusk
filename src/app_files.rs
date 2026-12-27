@@ -157,11 +157,16 @@ impl TuskApp {
     /// File ▸ Import ▸ From SQL Dump: run a .sql file on this database
     /// (asks first; one transaction, stops at the first error).
     pub(super) fn import_sql_dump(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let (Some((conn, password)), Some((host, port))) =
-            (self.active_conn.clone(), self.reach.clone())
-        else {
+        let (Some((conn, password)), Some((host, port)), Some(pool)) = (
+            self.active_conn.clone(),
+            self.reach.clone(),
+            self.pool.clone(),
+        ) else {
             return;
         };
+        // psql runs Postgres dumps in one transaction; the other engines'
+        // drivers run the script themselves, statement by statement.
+        let psql = pool.caps().backup;
         let ep = crate::backup::Endpoint {
             host,
             port,
@@ -186,12 +191,24 @@ impl TuskApp {
             let Ok(answer) = this.update_in(cx, |_, window, cx| {
                 // First button (Run) keeps Return's default, as before.
                 let (question, detail, run, cancel) = (
-                    tr!(
-                        "files.run_dump_q",
-                        file = file_title(&path),
-                        database = db.clone()
-                    ),
-                    tr!("files.run_dump_detail"),
+                    if psql {
+                        tr!(
+                            "files.run_dump_q",
+                            file = file_title(&path),
+                            database = db.clone()
+                        )
+                    } else {
+                        tr!(
+                            "files.import_q",
+                            file = file_title(&path),
+                            database = conn.name.clone()
+                        )
+                    },
+                    if psql {
+                        tr!("files.run_dump_detail")
+                    } else {
+                        tr!("files.import_detail")
+                    },
                     tr!("common.run"),
                     tr!("common.cancel"),
                 );
@@ -209,10 +226,16 @@ impl TuskApp {
                 return;
             }
             let file = path.clone();
-            let result = cx
-                .background_executor()
-                .spawn(async move { crate::backup::run_sql_file(&ep, &db, &file) })
-                .await;
+            let result = if psql {
+                cx.background_executor()
+                    .spawn(async move { crate::backup::run_sql_file(&ep, &db, &file).map(|_| ()) })
+                    .await
+            } else {
+                match std::fs::read_to_string(&file) {
+                    Ok(sql) => pool.driver().exec(sql).await.map(|_| ()),
+                    Err(e) => Err(format!("{}: {e}", file.display())),
+                }
+            };
             let _ = this.update_in(cx, |this, _, cx| {
                 match result {
                     Ok(_) => {
@@ -223,7 +246,11 @@ impl TuskApp {
                     }
                     Err(e) => this.toast(
                         false,
-                        tr!("files.import_rolled_back", error = e.trim().to_string()),
+                        if psql {
+                            tr!("files.import_rolled_back", error = e.trim().to_string())
+                        } else {
+                            tr!("files.import_failed", error = e.trim().to_string())
+                        },
                     ),
                 }
                 cx.notify();
@@ -250,6 +277,7 @@ impl TuskApp {
                 all,
                 picked: Vec::new(),
                 filter: None,
+                views: [&self.objects.views[..], &self.objects.matviews[..]].concat(),
             },
             cx,
         );

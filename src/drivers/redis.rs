@@ -564,10 +564,12 @@ impl Redis {
                             Some(v) => v,
                             None => text(&self.run(index, &["HGET", key, &f]).await?),
                         };
+                        // Add before removing: a key whose only item goes
+                        // is deleted, and its TTL with it.
+                        self.run(index, &["HSET", key, &nf, &v]).await?;
                         if nf != f {
                             self.run(index, &["HDEL", key, &f]).await?;
                         }
-                        self.run(index, &["HSET", key, &nf, &v]).await?;
                     }
                     "list" => {
                         if new("index").is_some() {
@@ -579,8 +581,11 @@ impl Redis {
                     }
                     "set" => {
                         if let Some(n) = new("member") {
-                            self.run(index, &["SREM", key, &old("member")?]).await?;
+                            let m = old("member")?;
                             self.run(index, &["SADD", key, &n]).await?;
+                            if n != m {
+                                self.run(index, &["SREM", key, &m]).await?;
+                            }
                         }
                     }
                     "zset" => {
@@ -590,10 +595,10 @@ impl Redis {
                             Some(s) => s,
                             None => text(&self.run(index, &["ZSCORE", key, &m]).await?),
                         };
+                        self.run(index, &["ZADD", key, &s, &nm]).await?;
                         if nm != m {
                             self.run(index, &["ZREM", key, &m]).await?;
                         }
-                        self.run(index, &["ZADD", key, &s, &nm]).await?;
                     }
                     "stream" => return Err("Stream entries can't be edited.".into()),
                     _ => {

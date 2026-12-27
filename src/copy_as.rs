@@ -69,14 +69,20 @@ pub fn plain(v: &Value) -> String {
     }
 }
 
-/// SQL literal of a value.
+/// SQL literal of a value for the connected engine.
 pub fn sql_literal(v: &Value) -> String {
+    sql_literal_in(crate::db::dialect(), v)
+}
+
+/// SQL literal of a value for one engine.
+pub fn sql_literal_in(d: crate::engine::Dialect, v: &Value) -> String {
     match v {
         Value::Null => "NULL".into(),
         Value::Bool(b) => if *b { "TRUE" } else { "FALSE" }.into(),
         Value::Number(n) => n.to_string(),
-        Value::String(s) => format!("'{}'", s.replace('\'', "''")),
-        other => format!("'{}'", other.to_string().replace('\'', "''")),
+        // Per engine: MySQL and others read a backslash as an escape.
+        Value::String(s) => d.literal(s),
+        other => d.literal(&other.to_string()),
     }
 }
 

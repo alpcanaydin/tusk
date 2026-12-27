@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use mongodb::bson::{self, Bson, Document, doc, oid::ObjectId};
-use mongodb::options::{ClientOptions, Credential, ServerAddress};
+use mongodb::options::{ClientOptions, Credential};
 use mongodb::{Client, Collection};
 use serde_json::{Value, json};
 
@@ -35,6 +35,89 @@ fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
+/// Percent-encode a user name / password for a connection string.
+fn encode(s: &str) -> String {
+    s.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                (b as char).to_string()
+            }
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
+/// The connection string of a form: one host, a comma-separated seed list
+/// (`db1,db2:27018`) or `mongodb+srv://name`, the authentication database and
+/// any further URI options (`replicaSet=rs0&tls=true`).
+fn form_url(
+    hosts: &str,
+    port: u16,
+    user: &str,
+    password: &str,
+    auth_source: &str,
+    params: &str,
+) -> String {
+    const SRV: &str = "mongodb+srv://";
+    let hosts = hosts.trim();
+    let (scheme, hosts) = match hosts.strip_prefix(SRV) {
+        Some(h) => (SRV, h.to_string()),
+        None => {
+            let list: Vec<String> = hosts
+                .split(',')
+                .map(str::trim)
+                .filter(|h| !h.is_empty())
+                .map(|h| {
+                    // `::1` needs brackets; `[::1]:27017` and `db:27017` have a port.
+                    if h.matches(':').count() > 1 && !h.starts_with('[') {
+                        format!("[{h}]:{port}")
+                    } else if h.rsplit_once(':').is_some_and(|(_, p)| {
+                        !p.is_empty() && p.chars().all(|c| c.is_ascii_digit())
+                    }) {
+                        h.to_string()
+                    } else {
+                        format!("{h}:{port}")
+                    }
+                })
+                .collect();
+            ("mongodb://", list.join(","))
+        }
+    };
+    let params = params.trim().trim_start_matches('?');
+    let has = |key: &str| {
+        params.split('&').any(|p| {
+            p.split('=')
+                .next()
+                .is_some_and(|k| k.trim().eq_ignore_ascii_case(key))
+        })
+    };
+    let mut query: Vec<String> = Vec::new();
+    let mut login = String::new();
+    if !user.is_empty() {
+        login = encode(user);
+        if !password.is_empty() {
+            login.push(':');
+            login.push_str(&encode(password));
+        }
+        login.push('@');
+        if !auth_source.trim().is_empty() {
+            query.push(format!("authSource={}", encode(auth_source.trim())));
+        } else if !has("authSource") && !has("authMechanism") {
+            query.push("authSource=admin".into());
+        }
+    }
+    // One plain host is that server, replica set member or not; several
+    // hosts (or a named set) are discovered by the driver.
+    let single = scheme != SRV && !hosts.contains(',');
+    if single && !has("replicaSet") && !has("directConnection") && !has("loadBalanced") {
+        query.push("directConnection=true".into());
+    }
+    if !params.is_empty() {
+        query.push(params.to_string());
+    }
+    format!("{scheme}{login}{hosts}/?{}", query.join("&"))
+}
+
 pub async fn connect(
     conn: &SavedConnection,
     host: String,
@@ -46,6 +129,17 @@ pub async fn connect(
         .clone()
         .filter(|p| p.starts_with("mongodb://") || p.starts_with("mongodb+srv://"));
     let user = conn.user.clone();
+    // Through an SSH tunnel only the forwarded address is reachable.
+    let tunnelled = conn.ssh.is_some();
+    let hosts = if tunnelled { host } else { conn.host.clone() };
+    let form = form_url(
+        &hosts,
+        port,
+        &user,
+        &password,
+        conn.opt("auth_source"),
+        conn.opt("url_options"),
+    );
     let db_name = if conn.database.trim().is_empty() {
         "test".to_string()
     } else {
@@ -55,12 +149,13 @@ pub async fn connect(
         let mut opts = match url {
             Some(u) => ClientOptions::parse(u).await.map_err(err)?,
             None => {
-                let mut o = ClientOptions::default();
-                o.hosts = vec![ServerAddress::Tcp {
-                    host,
-                    port: Some(port),
-                }];
-                o.direct_connection = Some(true);
+                let mut o = ClientOptions::parse(form).await.map_err(err)?;
+                if tunnelled {
+                    // Never leave the tunnel for the set's own addresses.
+                    o.direct_connection = Some(true);
+                    o.repl_set_name = None;
+                    o.load_balanced = None;
+                }
                 o
             }
         };
@@ -1435,6 +1530,59 @@ mod tests {
 
     use crate::drivers::live;
     use crate::engine::Engine;
+
+    #[test]
+    fn form_urls() {
+        use super::form_url;
+        assert_eq!(
+            form_url("127.0.0.1", 27017, "", "", "", ""),
+            "mongodb://127.0.0.1:27017/?directConnection=true"
+        );
+        // An account outside admin, with reserved characters in its password.
+        assert_eq!(
+            form_url("db", 27017, "app", "p@s/s", "app_db", ""),
+            "mongodb://app:p%40s%2Fs@db:27017/?authSource=app_db&directConnection=true" // gitleaks:allow (test fixture)
+        );
+        assert_eq!(
+            form_url("db1, db2:27018", 27017, "u", "p", "", "replicaSet=rs0"),
+            "mongodb://u:p@db1:27017,db2:27018/?authSource=admin&replicaSet=rs0"
+        );
+        assert_eq!(
+            form_url("mongodb+srv://c.example.net", 27017, "u", "p", "", ""),
+            "mongodb+srv://u:p@c.example.net/?authSource=admin"
+        );
+        assert_eq!(
+            form_url("::1", 27017, "", "", "", "tls=true"),
+            "mongodb://[::1]:27017/?directConnection=true&tls=true"
+        );
+    }
+
+    /// A replica set through a seed list, and an account in its own database.
+    #[test]
+    fn live_seed_list_and_auth_source() {
+        let rt = crate::db::runtime();
+        let open = |c: &crate::db::SavedConnection, pw: &str| {
+            rt.block_on(crate::drivers::connect(
+                c,
+                c.host.clone(),
+                c.port,
+                pw.to_string(),
+            ))
+        };
+        if live::reachable(37018) {
+            let mut c = live::conn(Engine::MongoDb, 37018, "", "test");
+            c.host = "127.0.0.1:37018,127.0.0.1:1".into();
+            c.options
+                .insert("url_options".into(), "replicaSet=rs0".into());
+            open(&c, "").map(|_| ()).unwrap();
+        }
+        if live::reachable(37019) {
+            let mut c = live::conn(Engine::MongoDb, 37019, "app", "app_db");
+            assert!(open(&c, "p@ss").is_err(), "not an admin account");
+            c.options.insert("auth_source".into(), "app_db".into());
+            open(&c, "p@ss").map(|_| ()).unwrap();
+        }
+    }
 
     #[test]
     fn shell_calls_parse() {

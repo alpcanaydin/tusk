@@ -395,6 +395,8 @@ about:
   version: 版本 %{version}
 
 conn:
+  wallet_no_pem: "钱包中没有 ewallet.pem。请从 Oracle Cloud 重新下载，或自行生成：openssl pkcs12 -in ewallet.p12 -out ewallet.pem"
+  wallet_failed: "无法打开钱包（密码是否正确？）：%{error}"
   incomplete_saved: 已保存的连接信息不完整 — 请编辑并填写完整。
   testing: 正在测试连接…
   test_ok: "连接成功 — %{version}"
@@ -445,6 +447,10 @@ conn:
     project: 项目
     dataset: 数据集
     key_file: 密钥文件
+    wallet: 钱包
+    wallet_password: 钱包密码
+    auth_source: 认证数据库
+    url_options: URI 选项
     region: 区域
     access_key: 访问密钥
     endpoint: 端点
@@ -561,6 +567,8 @@ tab:
   filtered: （已筛选）
 
 dialog:
+  wallet_hint: "钱包的 zip 文件或文件夹。服务名请填写其 tnsnames.ora 中的名称，主机和端口会从中读取。"
+  mongo_hosts_hint: "多个主机用逗号分隔，或输入 mongodb+srv:// 名称。"
   run_dangerous: 运行危险语句？
   run_write_one: 运行将写入数据库的语句？
   run_write_many: 运行多条将写入数据库的语句？
@@ -990,6 +998,7 @@ export:
   include_drop: 包含 DROP TABLE 语句
   include_create: 包含 CREATE TABLE 语句
   include_data: 包含数据（INSERT）
+  one_file: 所有表导出到一个文件
   rows_per_insert: 每条 INSERT 的行数
   tables_dots: 导出 %{count} 张表…
   token_table: 表名称
@@ -1003,6 +1012,9 @@ files:
   run_dump_detail: 文件中的每条语句将在同一个事务中执行。
   ran: 已运行 %{name}
   import_rolled_back: 导入失败（已回滚）：%{error}
+  import_q: "要将 %{file} 导入 %{database} 吗？"
+  import_detail: "语句依次执行，遇到第一个错误即停止；之前已执行的语句会保留。"
+  import_failed: "导入失败：%{error}"
   saved: 已保存 %{path}
   export_table_hint: 请先打开要导出的表。
 

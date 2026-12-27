@@ -17,7 +17,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use serde_json::Value;
 
-use crate::copy_as::{CopyFormat, Target, format_rows, plain};
+use crate::copy_as::{Target, plain};
 use crate::db::{WhereClause, quote_ident};
 use crate::tr;
 
@@ -75,6 +75,9 @@ pub enum Source {
         all: Vec<String>,
         picked: Vec<String>,
         filter: Option<WhereClause>,
+        /// Which of `all` are views: one SQL file creates them last, and
+        /// inserts no rows into them.
+        views: Vec<String>,
     },
     /// A query result already in memory.
     Result {
@@ -103,6 +106,11 @@ pub struct Options {
     pub sql_data: bool,
     /// Rows per INSERT statement (1 = one statement per row).
     pub sql_batch: usize,
+    /// Several tables: one file that recreates them all.
+    pub sql_one_file: bool,
+    /// The exported connection's dialect (another one can be active by the
+    /// time the export writes).
+    pub dialect: crate::engine::Dialect,
 }
 
 impl Default for Options {
@@ -121,6 +129,8 @@ impl Default for Options {
             sql_create: true,
             sql_data: true,
             sql_batch: 1,
+            sql_one_file: true,
+            dialect: crate::db::dialect(),
         }
     }
 }
@@ -202,9 +212,15 @@ pub fn render(
             }
         }
         Format::Sql => {
+            let d = opts.dialect;
+            // A MySQL schema is the database, and CREATE TABLE doesn't name
+            // it: neither may the rest, or an import into another database
+            // would write to the one that was exported.
+            let target =
+                target.map(|(schema, table)| (if names_database(d) { "" } else { schema }, table));
             let mut parts: Vec<String> = Vec::new();
             if let Some((schema, table)) = target {
-                let q = format!("{}.{}", quote_ident(schema), quote_ident(table));
+                let q = table_name(d, schema, table);
                 if opts.sql_drop {
                     parts.push(format!("DROP TABLE IF EXISTS {q};"));
                 }
@@ -220,52 +236,61 @@ pub fn render(
                     table,
                     key: &[],
                 });
-                if opts.sql_batch <= 1 {
-                    parts.push(format_rows(
-                        CopyFormat::Insert,
-                        columns,
-                        rows,
-                        t.as_ref(),
-                        false,
-                    ));
-                } else {
-                    parts.push(multi_insert(columns, rows, t.as_ref(), opts.sql_batch));
-                }
+                parts.push(multi_insert(d, columns, rows, t.as_ref(), opts.sql_batch));
             }
             parts.join("\n\n") + "\n"
         }
     }
 }
 
+/// Whether this engine's "schema" is the database itself.
+fn names_database(d: crate::engine::Dialect) -> bool {
+    d == crate::engine::Dialect::MySql
+}
+
+/// `schema.table`, or the bare table when there is no schema to name.
+fn table_name(d: crate::engine::Dialect, schema: &str, table: &str) -> String {
+    if schema.is_empty() {
+        d.quote(table)
+    } else {
+        format!("{}.{}", d.quote(schema), d.quote(table))
+    }
+}
+
 /// `INSERT … VALUES (…), (…), …` with `batch` rows per statement.
 fn multi_insert(
+    d: crate::engine::Dialect,
     columns: &[String],
     rows: &[Vec<Value>],
     t: Option<&Target>,
     batch: usize,
 ) -> String {
     let table = t
-        .map(|t| format!("{}.{}", quote_ident(t.schema), quote_ident(t.table)))
+        .map(|t| table_name(d, t.schema, t.table))
         .unwrap_or_else(|| "\"table\"".into());
     let cols = columns
         .iter()
-        .map(|c| quote_ident(c))
+        .map(|c| d.quote(c))
         .collect::<Vec<_>>()
         .join(", ");
+    let batch = batch.max(1);
+    let first = if batch == 1 { " " } else { "\n    " };
     rows.chunks(batch)
         .map(|chunk| {
             let vals = chunk
                 .iter()
                 .map(|row| {
                     let v = (0..columns.len())
-                        .map(|i| crate::copy_as::sql_literal(row.get(i).unwrap_or(&Value::Null)))
+                        .map(|i| {
+                            crate::copy_as::sql_literal_in(d, row.get(i).unwrap_or(&Value::Null))
+                        })
                         .collect::<Vec<_>>()
                         .join(", ");
                     format!("({v})")
                 })
                 .collect::<Vec<_>>()
                 .join(",\n    ");
-            format!("INSERT INTO {table} ({cols}) VALUES\n    {vals};")
+            format!("INSERT INTO {table} ({cols}) VALUES{first}{vals};")
         })
         .collect::<Vec<_>>()
         .join("\n")
@@ -468,9 +493,12 @@ impl ExportWindow {
                 n.replace('/', "-")
             }
         };
-        let many = self.picked_count() > 1;
+        let several = self.picked_count() > 1;
+        let one_file = several && self.opts.format == Format::Sql && self.opts.sql_one_file;
+        let many = several && !one_file;
         let ext = self.opts.format.ext();
         let first = match &self.source {
+            Source::Tables { schema, .. } if one_file => schema.clone(),
             Source::Tables { picked, .. } => picked.first().cloned().unwrap_or_default(),
             Source::Result { title, .. } => title.clone(),
         };
@@ -509,7 +537,11 @@ impl ExportWindow {
                 this.notice = Some((true, tr!("export.running")));
                 cx.notify();
             });
-            let result = run_export(pool, source, opts, fields, target.clone(), many, fill).await;
+            let result = if one_file {
+                run_one_file(pool, source, opts, target.clone()).await
+            } else {
+                run_export(pool, source, opts, fields, target.clone(), many, fill).await
+            };
             let _ = weak.update(cx, |this: &mut ExportWindow, cx| {
                 this.busy = false;
                 this.notice = Some(match result {
@@ -538,6 +570,141 @@ enum Dest {
     File(futures::channel::oneshot::Receiver<anyhow::Result<Option<PathBuf>>>),
 }
 
+/// `tables` with every table after the ones its foreign keys point at
+/// (`refs`: table → referenced tables). Tables in a cycle keep their order.
+fn by_references(
+    tables: &[String],
+    refs: &std::collections::HashMap<String, Vec<String>>,
+) -> Vec<String> {
+    let mut left = tables.to_vec();
+    let mut out: Vec<String> = Vec::new();
+    while !left.is_empty() {
+        let next = left
+            .iter()
+            .position(|t| {
+                refs.get(t)
+                    .into_iter()
+                    .flatten()
+                    .all(|r| r == t || !left.contains(r))
+            })
+            .unwrap_or(0);
+        out.push(left.remove(next));
+    }
+    out
+}
+
+/// The table of a column's `other_table(col)` reference.
+fn referenced_table(fk: &str) -> String {
+    let t = fk.split('(').next().unwrap_or(fk).trim();
+    let t = t.rsplit('.').next().unwrap_or(t);
+    t.trim_matches(['"', '`', '[', ']']).to_string()
+}
+
+/// Every picked table in one SQL script that runs top to bottom: drops
+/// (dependents first), then each table with its rows after the tables it
+/// references, then the views.
+async fn run_one_file(
+    pool: Option<crate::db::Db>,
+    source: Source,
+    opts: Options,
+    target: PathBuf,
+) -> Result<usize, String> {
+    use crate::objects::{ObjKind, Script, script};
+    use std::io::Write as _;
+    let Source::Tables {
+        schema,
+        picked,
+        views,
+        ..
+    } = source
+    else {
+        return Ok(0);
+    };
+    let pool = pool.ok_or_else(|| tr!("export.not_connected"))?;
+    let d = pool.dialect();
+    let (views, tables): (Vec<String>, Vec<String>) =
+        picked.into_iter().partition(|t| views.contains(t));
+    let mut refs = std::collections::HashMap::new();
+    for t in &tables {
+        let cols = crate::db::fetch_columns(&pool, &schema, t).await?;
+        let to: Vec<String> = cols
+            .iter()
+            .filter_map(|c| c.foreign_key.as_deref().map(referenced_table))
+            .collect();
+        refs.insert(t.clone(), to);
+    }
+    let tables = by_references(&tables, &refs);
+
+    // Written table by table, to a file next to the target that replaces it
+    // at the end: a failed export leaves no half dump behind.
+    let part = target.with_extension("sql.part");
+    let io = |e: std::io::Error| format!("{}: {e}", part.display());
+    let mut total = 0;
+    let result = async {
+        let mut out = std::io::BufWriter::new(std::fs::File::create(&part).map_err(io)?);
+        if opts.sql_drop {
+            let drops = views
+                .iter()
+                .map(|v| (ObjKind::View, v))
+                .chain(tables.iter().rev().map(|t| (ObjKind::Table, t)));
+            for (kind, name) in drops {
+                let what = if kind == ObjKind::View {
+                    "VIEW"
+                } else {
+                    "TABLE"
+                };
+                let q = table_name(d, if names_database(d) { "" } else { &schema }, name);
+                writeln!(out, "DROP {what} IF EXISTS {q};").map_err(io)?;
+            }
+            writeln!(out).map_err(io)?;
+        }
+        let each = Options {
+            sql_drop: false,
+            dialect: d,
+            ..opts.clone()
+        };
+        for table in &tables {
+            let create = if opts.sql_create {
+                Some(script(&pool, ObjKind::Table, &schema, table, Script::Create).await?)
+            } else {
+                None
+            };
+            let (columns, rows) = if opts.sql_data {
+                crate::objects::fetch_all_rows(&pool, &schema, table, None).await?
+            } else {
+                Default::default()
+            };
+            total += rows.len();
+            let text = render(
+                &each,
+                Some((&schema, table)),
+                create.as_deref(),
+                &columns,
+                &rows,
+            );
+            writeln!(out, "{text}").map_err(io)?;
+        }
+        if opts.sql_create {
+            for v in &views {
+                let mut text = script(&pool, ObjKind::View, &schema, v, Script::Create).await?;
+                if names_database(d) {
+                    text = text.replace(&format!("{}.", d.quote(&schema)), "");
+                }
+                let text = text.trim_end();
+                let end = if text.ends_with(';') { "" } else { ";" };
+                writeln!(out, "{text}{end}\n").map_err(io)?;
+            }
+        }
+        out.flush().map_err(io)
+    }
+    .await;
+    let result = result.and_then(|()| std::fs::rename(&part, &target).map_err(io));
+    if result.is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
+    result.map(|()| total)
+}
+
 /// Fetch + render + write; returns the number of exported rows.
 async fn run_export(
     pool: Option<crate::db::Db>,
@@ -564,6 +731,10 @@ async fn run_export(
             ..
         } => {
             let pool = pool.ok_or_else(|| tr!("export.not_connected"))?;
+            let opts = Options {
+                dialect: pool.dialect(),
+                ..opts
+            };
             let mut total = 0;
             for table in &picked {
                 let (columns, rows) =
@@ -1016,6 +1187,14 @@ impl ExportWindow {
                     o.sql_data,
                     |o, v| o.sql_data = v,
                 ))
+                .when(self.multi, |d| {
+                    d.child(check(
+                        "exp-one-file",
+                        tr!("export.one_file"),
+                        o.sql_one_file,
+                        |o, v| o.sql_one_file = v,
+                    ))
+                })
                 .child(div().h(px(4.)))
                 .child(opt_row(
                     tr!("export.rows_per_insert"),
@@ -1202,6 +1381,139 @@ mod tests {
     }
 
     /// NULL stays null in JSON even with the CSV "Convert NULL to EMPTY" on.
+    #[test]
+    fn referenced_tables_come_first() {
+        let t = |s: &str| s.to_string();
+        assert_eq!(super::referenced_table("shop.\"users\"(id)"), "users");
+        let tables = [t("items"), t("orders"), t("users"), t("a"), t("b")];
+        let refs = std::collections::HashMap::from([
+            (t("items"), vec![t("orders"), t("elsewhere")]),
+            (t("orders"), vec![t("users"), t("orders")]),
+            // A cycle still lists each table once.
+            (t("a"), vec![t("b")]),
+            (t("b"), vec![t("a")]),
+        ]);
+        assert_eq!(
+            super::by_references(&tables, &refs),
+            ["users", "orders", "items", "a", "b"]
+        );
+    }
+
+    /// Two related tables and a view, out to one file and back into an
+    /// empty database (`a` and `b`).
+    fn round_trip(
+        a: &crate::db::Db,
+        b: &crate::db::Db,
+        schemas: [&str; 2],
+        file: &std::path::Path,
+    ) {
+        let rt = crate::db::runtime();
+        for sql in [
+            "CREATE TABLE users (id INTEGER PRIMARY KEY, name VARCHAR(50), ok BOOLEAN)",
+            "CREATE TABLE orders (id INTEGER PRIMARY KEY, user_id INTEGER, note VARCHAR(50), \
+             FOREIGN KEY (user_id) REFERENCES users(id))",
+            "CREATE VIEW names AS SELECT name FROM users",
+            "INSERT INTO orders VALUES (8, NULL, NULL)",
+        ] {
+            rt.block_on(a.driver().exec(sql.into())).unwrap();
+        }
+        let tricky = a.dialect().literal("O'Brien; \\ x\n--y");
+        for sql in [
+            format!("INSERT INTO users VALUES (1, {tricky}, TRUE)"),
+            "INSERT INTO orders VALUES (7, 1, 'n')".into(),
+        ] {
+            rt.block_on(a.driver().exec(sql)).unwrap();
+        }
+        let names = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let source = super::Source::Tables {
+            schema: schemas[0].into(),
+            all: Vec::new(),
+            picked: names(&["names", "orders", "users"]),
+            filter: None,
+            views: names(&["names"]),
+        };
+        let opts = super::Options {
+            format: Format::Sql,
+            ..Default::default()
+        };
+        let n = rt
+            .block_on(super::run_one_file(
+                Some(a.clone()),
+                source,
+                opts,
+                file.to_path_buf(),
+            ))
+            .unwrap();
+        assert_eq!(n, 3);
+        let sql = std::fs::read_to_string(file).unwrap();
+        rt.block_on(b.driver().exec(sql.clone()))
+            .unwrap_or_else(|e| panic!("{e}\n{sql}"));
+        for t in ["users", "orders", "names"] {
+            let rows = |d: &crate::db::Db, schema: &str| {
+                rt.block_on(crate::objects::fetch_all_rows(d, schema, t, None))
+                    .unwrap()
+            };
+            assert_eq!(rows(a, schemas[0]), rows(b, schemas[1]), "{t}\n{sql}");
+        }
+    }
+
+    #[test]
+    fn one_file_round_trips() {
+        let dir = std::env::temp_dir().join(format!("tusk-onefile-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let open = |name: &str| {
+            let mut c = crate::db::dev_default();
+            c.engine = crate::engine::Engine::Sqlite;
+            c.path = Some(dir.join(name).display().to_string());
+            crate::db::runtime()
+                .block_on(crate::drivers::connect(&c, String::new(), 0, String::new()))
+                .unwrap()
+        };
+        round_trip(
+            &open("a.db"),
+            &open("b.db"),
+            ["main"; 2],
+            &dir.join("out.sql"),
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn live_mysql_one_file_round_trips() {
+        use crate::drivers::live;
+        if !live::reachable(33306) {
+            return;
+        }
+        let rt = crate::db::runtime();
+        let open = |db: &str| {
+            let c = live::conn(crate::engine::Engine::MySql, 33306, "root", db);
+            rt.block_on(crate::drivers::connect(
+                &c,
+                c.host.clone(),
+                c.port,
+                "tusk".into(),
+            ))
+            .unwrap()
+        };
+        let admin = open("mysql");
+        for db in ["tusk_dump_a", "tusk_dump_b"] {
+            for sql in [
+                format!("DROP DATABASE IF EXISTS {db}"),
+                format!("CREATE DATABASE {db}"),
+            ] {
+                rt.block_on(admin.driver().exec(sql)).unwrap();
+            }
+        }
+        let file = std::env::temp_dir().join(format!("tusk-dump-{}.sql", std::process::id()));
+        round_trip(
+            &open("tusk_dump_a"),
+            &open("tusk_dump_b"),
+            ["tusk_dump_a", "tusk_dump_b"],
+            &file,
+        );
+        let _ = std::fs::remove_file(&file);
+    }
+
     #[test]
     fn json_keeps_null() {
         let cols = vec!["id".to_string(), "note".to_string()];

@@ -41,6 +41,22 @@ pub fn option_fields() -> Vec<(&'static str, String, String)> {
         ),
         ("region", tr!("conn.field.region"), "us-east-1".into()),
         ("access_key", tr!("conn.field.access_key"), "AKIA…".into()),
+        ("auth_source", tr!("conn.field.auth_source"), "admin".into()),
+        (
+            "url_options",
+            tr!("conn.field.url_options"),
+            "replicaSet=rs0&tls=true".into(),
+        ),
+        (
+            "wallet",
+            tr!("conn.field.wallet"),
+            "~/Wallet_MYDB.zip".into(),
+        ),
+        (
+            "wallet_password",
+            tr!("conn.field.wallet_password"),
+            String::new(),
+        ),
         (
             "endpoint",
             tr!("conn.field.endpoint"),
@@ -127,7 +143,18 @@ impl ConnectionForm {
             ),
             options: option_fields()
                 .iter()
-                .map(|(k, _, ph)| (*k, input(window, cx, ph, initial.opt(k).to_string())))
+                .map(|(k, _, ph)| {
+                    let field = if db::SECRET_OPTIONS.contains(k) {
+                        secret(
+                            window,
+                            cx,
+                            &tr!("conn.ph.password", store = db::CREDENTIAL_STORE),
+                        )
+                    } else {
+                        input(window, cx, ph, initial.opt(k).to_string())
+                    };
+                    (*k, field)
+                })
                 .collect(),
             name: input(window, cx, &tr!("conn.ph.name"), initial.name.clone()),
             host: input(window, cx, "127.0.0.1", initial.host.clone()),

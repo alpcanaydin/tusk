@@ -2930,8 +2930,8 @@ impl TuskApp {
             .child(
                 div()
                     .flex_none()
-                    .text_size(zrem(10.))
-                    .font_family(crate::settings::table_font())
+                    .text_size(zrem(11.))
+                    .font_family(crate::settings::ui_font())
                     .text_color(muted)
                     .child(title.to_uppercase()),
             )

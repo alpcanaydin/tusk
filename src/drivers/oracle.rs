@@ -69,16 +69,134 @@ fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
+/// A net service from a wallet's `tnsnames.ora`.
+#[derive(Debug, PartialEq)]
+struct TnsEntry {
+    name: String,
+    host: String,
+    port: u16,
+    service: String,
+}
+
+/// The `name = (DESCRIPTION=…)` entries of a `tnsnames.ora`.
+fn parse_tnsnames(text: &str) -> Vec<TnsEntry> {
+    let mut out = Vec::new();
+    let (mut name, mut body, mut depth) = (String::new(), String::new(), 0i32);
+    let text: String = text
+        .lines()
+        .filter(|l| !l.trim_start().starts_with('#'))
+        .flat_map(|l| [l, "\n"])
+        .collect();
+    for c in text.chars() {
+        match c {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            _ if depth == 0 => {
+                name.push(c);
+                continue;
+            }
+            _ => {}
+        }
+        body.push(c);
+        if c != ')' || depth != 0 {
+            continue;
+        }
+        let flat: String = body.chars().filter(|c| !c.is_whitespace()).collect();
+        let upper = flat.to_ascii_uppercase();
+        let get = |key: &str| {
+            let at = upper.find(&format!("({key}="))? + key.len() + 2;
+            flat[at..].split(')').next().map(str::to_string)
+        };
+        if let (Some(host), Some(service)) = (get("HOST"), get("SERVICE_NAME")) {
+            out.push(TnsEntry {
+                name: name.trim().trim_end_matches('=').trim().to_string(),
+                host,
+                port: get("PORT").and_then(|p| p.parse().ok()).unwrap_or(1521),
+                service,
+            });
+        }
+        name.clear();
+        body.clear();
+    }
+    out
+}
+
+/// The folder holding a wallet's `ewallet.pem`: the given folder, or the
+/// two files the driver needs taken out of the downloaded zip (into the data
+/// folder, readable by the user only; the key inside stays encrypted).
+fn wallet_dir(path: &str) -> DbResult<std::path::PathBuf> {
+    use std::io::Read as _;
+    let path = match (path.strip_prefix("~/"), dirs::home_dir()) {
+        (Some(rest), Some(home)) => home.join(rest),
+        _ => std::path::PathBuf::from(path),
+    };
+    let at = |e: std::io::Error| format!("{}: {e}", path.display());
+    let dir = if path.is_dir() {
+        path.clone()
+    } else {
+        let bytes = std::fs::read(&path).map_err(at)?;
+        let id = {
+            use sha2::Digest as _;
+            hex::encode(&sha2::Sha256::digest(&bytes)[..8])
+        };
+        let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes))
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        let root = db::app_dir().join("wallets");
+        let dir = root.join(id);
+        std::fs::create_dir_all(&dir).map_err(at)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            let _ = std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700));
+        }
+        for name in ["ewallet.pem", "tnsnames.ora"] {
+            // Fixed names only, so an entry can't be written elsewhere.
+            if let Ok(entry) = zip.by_name(name) {
+                let mut data = Vec::new();
+                entry.take(4 << 20).read_to_end(&mut data).map_err(at)?;
+                std::fs::write(dir.join(name), data).map_err(at)?;
+            }
+        }
+        dir
+    };
+    if !dir.join("ewallet.pem").is_file() {
+        return Err(crate::tr!("conn.wallet_no_pem"));
+    }
+    Ok(dir)
+}
+
 pub async fn connect(
     conn: &SavedConnection,
     host: String,
     port: u16,
     password: String,
 ) -> DbResult<Db> {
-    let service = match conn.database.trim() {
-        "" => "FREEPDB1".to_string(),
-        s => s.to_string(),
+    let (mut host, mut port) = (host, port);
+    let mut service = conn.database.trim().to_string();
+    // The name on the server's certificate (an SSH tunnel hides it).
+    let mut server_name = conn.host.clone();
+    let wallet = match conn.opt("wallet").trim() {
+        "" => None,
+        w => Some(wallet_dir(w)?),
     };
+    if let Some(dir) = &wallet {
+        // A service name of the wallet's tnsnames.ora brings its address.
+        let names = std::fs::read_to_string(dir.join("tnsnames.ora")).unwrap_or_default();
+        let entry = parse_tnsnames(&names)
+            .into_iter()
+            .find(|e| service.is_empty() || e.name.eq_ignore_ascii_case(&service));
+        if let Some(e) = entry {
+            service = e.service;
+            server_name = e.host.clone();
+            if conn.ssh.is_none() {
+                (host, port) = (e.host, e.port);
+            }
+        }
+    }
+    if service.is_empty() {
+        service = "FREEPDB1".to_string();
+    }
+    let wallet_password = conn.opt("wallet_password").to_string();
     let user = conn.user.clone();
     let ssl = conn.ssl;
     let (c, user) = db::run_db(async move {
@@ -86,8 +204,16 @@ pub async fn connect(
             Some(sid) => Config::with_sid(host, port, sid.trim(), user.clone(), password),
             None => Config::new(host, port, service, user.clone(), password),
         };
-        if ssl == SslMode::Require {
+        if let Some(dir) = wallet {
+            let pw = Some(wallet_password.as_str()).filter(|p| !p.is_empty());
+            cfg = cfg
+                .with_wallet(dir.to_string_lossy(), pw)
+                .map_err(|e| crate::tr!("conn.wallet_failed", error = err(e)))?;
+        } else if ssl == SslMode::Require {
             cfg = cfg.with_tls().map_err(err)?;
+        }
+        if let Some(tls) = &mut cfg.tls_config {
+            tls.server_name = Some(server_name);
         }
         let c = Session::open(&cfg).await?;
         Ok((
@@ -709,8 +835,45 @@ pub fn split_oracle(sql: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    use crate::db;
     use crate::drivers::live;
     use crate::engine::Engine;
+
+    #[test]
+    fn tnsnames() {
+        let names = super::parse_tnsnames(
+            "# wallet\nmydb_high = (description= (retry_count=20)(address=(protocol=tcps)(port=1522)(host=adb.eu.example.com))(connect_data=(service_name=x_mydb_high.adb.example.com))(security=(ssl_server_dn_match=yes)))\n\nmydb_low =\n  (DESCRIPTION =\n    (ADDRESS = (PROTOCOL = TCPS)(HOST = h2)(PORT = 1523))\n    (CONNECT_DATA = (SERVICE_NAME = low)))\n",
+        );
+        assert_eq!(names.len(), 2);
+        assert_eq!(names[0].name, "mydb_high");
+        assert_eq!(names[0].host, "adb.eu.example.com");
+        assert_eq!(names[0].port, 1522);
+        assert_eq!(names[0].service, "x_mydb_high.adb.example.com");
+        assert_eq!((names[1].name.as_str(), names[1].port), ("mydb_low", 1523));
+    }
+
+    /// Mutual TLS with a wallet zip: `scripts/test-oracle-wallet.sh` puts a
+    /// TLS proxy that demands the wallet's certificate before the server.
+    #[test]
+    fn live_wallet() {
+        let Some(zip) = std::env::var_os("ORACLE_TEST_WALLET") else {
+            return;
+        };
+        let mut c = live::conn(Engine::Oracle, 1, "tusk", "mydb_high");
+        c.options
+            .insert("wallet".into(), zip.to_string_lossy().into_owned());
+        let open = |c: &db::SavedConnection| {
+            db::runtime().block_on(super::connect(c, c.host.clone(), c.port, "tusk".into()))
+        };
+        c.options.insert("wallet_password".into(), "wrong".into());
+        assert!(open(&c).is_err());
+        c.options
+            .insert("wallet_password".into(), "Wallet_1".into());
+        let db = open(&c).unwrap();
+        let v = db::runtime().block_on(db.driver().version()).unwrap();
+        assert!(v.contains("Oracle"), "{v}");
+        assert!(!serde_json::to_string(&c).unwrap().contains("Wallet_1"));
+    }
 
     #[test]
     fn scripts_split() {

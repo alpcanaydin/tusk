@@ -244,6 +244,7 @@ impl TuskApp {
                 all,
                 picked: vec![name],
                 filter,
+                views: [&self.objects.views[..], &self.objects.matviews[..]].concat(),
             },
             cx,
         );

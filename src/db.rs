@@ -89,6 +89,21 @@ pub struct SshConfig {
     pub key_path: Option<String>,
 }
 
+/// Options that are secrets: in memory between the form and the driver only,
+/// kept in the Keychain and left out of `connections.json`.
+pub const SECRET_OPTIONS: &[&str] = &["wallet_password"];
+
+fn without_secrets<S: serde::Serializer>(
+    options: &std::collections::BTreeMap<String, String>,
+    s: S,
+) -> Result<S::Ok, S::Error> {
+    s.collect_map(
+        options
+            .iter()
+            .filter(|(k, _)| !SECRET_OPTIONS.contains(&k.as_str())),
+    )
+}
+
 /// A saved connection. NEVER contains a password — that lives in the Keychain.
 #[derive(Clone, Serialize, Deserialize)]
 pub struct SavedConnection {
@@ -120,7 +135,11 @@ pub struct SavedConnection {
     pub path: Option<String>,
     /// Engine-specific fields (account id, warehouse, region, …); secrets
     /// never go here — they live in the Keychain like passwords.
-    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    #[serde(
+        default,
+        skip_serializing_if = "std::collections::BTreeMap::is_empty",
+        serialize_with = "without_secrets"
+    )]
     pub options: std::collections::BTreeMap<String, String>,
 }
 
@@ -486,8 +505,31 @@ pub fn load_ssh_secret(connection_name: &str) -> Option<String> {
     get_or_migrate(KEYCHAIN_SSH_SERVICE, LEGACY_SSH_SERVICE, connection_name).ok()
 }
 
-/// Forget both secrets of a deleted connection.
+const KEYCHAIN_OPTION_SERVICE: &str = "ramen-option";
+
+fn option_entry(connection_name: &str, key: &str) -> Result<keyring::Entry, String> {
+    keyring::Entry::new(KEYCHAIN_OPTION_SERVICE, &format!("{key}:{connection_name}"))
+        .map_err(|e| e.to_string())
+}
+
+/// Save one of a connection's [`SECRET_OPTIONS`].
+pub fn save_secret_option(connection_name: &str, key: &str, secret: &str) -> Result<(), String> {
+    option_entry(connection_name, key)?
+        .set_password(secret)
+        .map_err(|e| e.to_string())
+}
+
+pub fn load_secret_option(connection_name: &str, key: &str) -> Option<String> {
+    option_entry(connection_name, key).ok()?.get_password().ok()
+}
+
+/// Forget every secret of a deleted connection.
 pub fn delete_secrets(connection_name: &str) {
+    for key in SECRET_OPTIONS {
+        if let Ok(e) = option_entry(connection_name, key) {
+            let _ = e.delete_credential();
+        }
+    }
     if let Ok(e) = keyring_entry(connection_name) {
         let _ = e.delete_credential();
     }
@@ -1636,10 +1678,17 @@ pub struct Connected {
 /// Open a profile: SSH tunnel first when configured, then the pool.
 /// `ssh_secret`: SSH password / key passphrase (None → Keychain).
 pub async fn connect(
-    conn: SavedConnection,
+    mut conn: SavedConnection,
     password: String,
     ssh_secret: Option<String>,
 ) -> DbResult<Connected> {
+    // Not typed in the form: from the Keychain (asked only when in use).
+    if !conn.opt("wallet").is_empty()
+        && conn.opt("wallet_password").is_empty()
+        && let Some(p) = load_secret_option(&conn.name, "wallet_password")
+    {
+        conn.options.insert("wallet_password".into(), p);
+    }
     let (tunnel, host, port) = match conn.ssh.clone() {
         Some(ssh) => {
             let secret = ssh_secret

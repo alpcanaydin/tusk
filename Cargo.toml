@@ -25,6 +25,7 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 hmac = "0.12"
 sha2 = "0.10"
 flate2 = "1"
+zip = { version = "2", default-features = false, features = ["deflate"] }
 hex = "0.4"
 base64 = "0.22"
 jsonwebtoken = "9"
@@ -53,6 +54,8 @@ gpui-base = { path = "vendor/gpui-base" }
 # Don't swap a closing window's content view back to its original class under
 # AppKit's KVO; it aborted on macOS 14 (see vendor/accesskit_macos, "Tusk patch").
 accesskit_macos = { path = "vendor/accesskit_macos" }
+# Oracle servers before 21c, and RAC / SCAN redirects (see its PATCHES.md).
+oracle-rs = { path = "vendor/oracle-rs" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring = { version = "3", features = ["apple-native"] }

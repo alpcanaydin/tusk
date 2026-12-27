@@ -468,9 +468,21 @@ pub fn resolve(spec: &AgentSpec) -> Result<AgentCommand> {
             let (name, _) = split_package(package);
             let pkg_dir = dir.join("node_modules").join(name);
             let bin = npm_bin(&pkg_dir, name)?;
+            let script = pkg_dir.join(bin);
+            let (program, args) = if cfg!(windows) {
+                let node = which("node").ok_or_else(|| {
+                    anyhow!(
+                        "{}",
+                        crate::tr!("agent.install.needs_node", agent = spec.name)
+                    )
+                })?;
+                through_node(node, script, args)
+            } else {
+                (script, args.clone())
+            };
             Ok(AgentCommand {
-                program: pkg_dir.join(bin),
-                args: args.clone(),
+                program,
+                args,
                 env: env.clone(),
             })
         }
@@ -546,6 +558,20 @@ pub fn resolve(spec: &AgentSpec) -> Result<AgentCommand> {
 }
 
 /// The executable an npm package declares (`bin` string or map).
+/// Windows doesn't read the script's `#!/usr/bin/env node` line: run it with
+/// node. A package can also ship a real executable, which starts by itself.
+fn through_node(node: PathBuf, script: PathBuf, args: &[String]) -> (PathBuf, Vec<String>) {
+    if script
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("exe"))
+    {
+        return (script, args.to_vec());
+    }
+    let mut all = vec![script.to_string_lossy().into_owned()];
+    all.extend(args.iter().cloned());
+    (node, all)
+}
+
 fn npm_bin(pkg_dir: &Path, name: &str) -> Result<String> {
     let manifest: Value = serde_json::from_slice(
         &std::fs::read(pkg_dir.join("package.json")).context("package.json")?,
@@ -575,6 +601,20 @@ fn npm_bin(pkg_dir: &Path, name: &str) -> Result<String> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn scripts_run_through_node() {
+        let node = || PathBuf::from("node.exe");
+        let args = ["--acp".to_string()];
+        assert_eq!(
+            through_node(node(), "dist/index.js".into(), &args),
+            (node(), vec!["dist/index.js".into(), "--acp".into()])
+        );
+        assert_eq!(
+            through_node(node(), "bin/agent.exe".into(), &args),
+            ("bin/agent.exe".into(), vec!["--acp".into()])
+        );
+    }
 
     #[test]
     fn parses_registry_sources() {

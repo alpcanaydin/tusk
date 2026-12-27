@@ -398,6 +398,8 @@ about:
   version: Version %{version}
 
 conn:
+  wallet_no_pem: "The wallet has no ewallet.pem. Download it again from Oracle Cloud, or make one: openssl pkcs12 -in ewallet.p12 -out ewallet.pem"
+  wallet_failed: "The wallet can't be opened (is its password right?): %{error}"
   incomplete_saved: The saved connection is incomplete — edit it and fill in its fields.
   testing: Testing connection…
   test_ok: "OK — %{version}"
@@ -448,6 +450,10 @@ conn:
     project: Project
     dataset: Dataset
     key_file: Key File
+    wallet: Wallet
+    wallet_password: Wallet Password
+    auth_source: Auth Database
+    url_options: URI Options
     region: Region
     access_key: Access Key
     endpoint: Endpoint
@@ -565,6 +571,8 @@ tab:
   filtered: (filtered)
 
 dialog:
+  wallet_hint: "The wallet's zip or folder. As the service, enter a name from its tnsnames.ora; host and port come from there."
+  mongo_hosts_hint: "Separate several hosts with commas, or enter a mongodb+srv:// name."
   run_dangerous: Run a dangerous statement?
   run_write_one: Run a statement that writes to the database?
   run_write_many: Run statements that write to the database?
@@ -995,6 +1003,7 @@ export:
   include_drop: Include DROP TABLE statement
   include_create: Include CREATE TABLE statement
   include_data: Include content (INSERT)
+  one_file: All tables in one file
   rows_per_insert: Rows / INSERT
   tables_dots: Export %{count} Tables…
   token_table: Table name
@@ -1008,6 +1017,9 @@ files:
   run_dump_detail: Every statement in the file runs in one transaction.
   ran: Ran %{name}
   import_rolled_back: "Import failed (rolled back): %{error}"
+  import_q: "Import %{file} into %{database}?"
+  import_detail: "Statements run one after another and stop at the first error; what ran before it stays."
+  import_failed: "Import failed: %{error}"
   saved: Saved %{path}
   export_table_hint: Open a table to export it.
 

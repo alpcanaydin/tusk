@@ -628,6 +628,8 @@ pub struct ParsedUrl {
     pub database: Option<String>,
     /// File path (sqlite:///path) or the whole URL (libsql://…).
     pub path: Option<String>,
+    /// Engine-specific fields (`SavedConnection::options`).
+    pub options: Vec<(&'static str, String)>,
 }
 
 /// `scheme://user:pass@host:port/db` for any engine's scheme.
@@ -684,6 +686,11 @@ pub fn parse_url(url: &str) -> Option<ParsedUrl> {
         }
         String::from_utf8_lossy(&out).to_string()
     };
+    let query = rest
+        .split('#')
+        .next()
+        .and_then(|r| r.split_once('?'))
+        .map_or("", |(_, q)| q);
     let rest = rest.split(['?', '#']).next().unwrap_or("");
     let (auth, hostpath) = match rest.rsplit_once('@') {
         Some((a, h)) => (Some(a), h),
@@ -706,6 +713,38 @@ pub fn parse_url(url: &str) -> Option<ParsedUrl> {
     out.host = Some(host.trim_matches(['[', ']']).to_string()).filter(|h| !h.is_empty());
     out.port = port;
     out.database = db.map(decode).filter(|d| !d.is_empty());
+    if engine == Engine::MongoDb {
+        // A seed list keeps each host's own port; an SRV name its scheme.
+        if hostport.contains(',') {
+            out.host = Some(hostport.to_string());
+            out.port = None;
+        } else if scheme == "mongodb+srv" {
+            out.host = Some(format!("mongodb+srv://{hostport}"));
+        }
+        let (source, others): (Vec<&str>, Vec<&str>) = query
+            .split('&')
+            .filter(|p| !p.is_empty())
+            // Secrets never reach the saved options.
+            .filter(|p| {
+                let p = p.to_lowercase();
+                !["password=", "aws_session_token"]
+                    .iter()
+                    .any(|s| p.contains(s))
+            })
+            .partition(|p| p.to_lowercase().starts_with("authsource="));
+        // As the URI spec has it: authSource, else the URI's database.
+        let source = source
+            .first()
+            .and_then(|p| p.split_once('='))
+            .map(|(_, v)| decode(v))
+            .or_else(|| out.database.clone());
+        if let Some(s) = source.filter(|_| out.user.is_some()) {
+            out.options.push(("auth_source", s));
+        }
+        if !others.is_empty() {
+            out.options.push(("url_options", others.join("&")));
+        }
+    }
     Some(out)
 }
 
@@ -747,6 +786,22 @@ mod tests {
         let s = super::parse_url("sqlite:///tmp/a.db").unwrap();
         assert_eq!(s.path.as_deref(), Some("/tmp/a.db"));
         assert!(super::parse_url("nope").is_none());
+        let m = super::parse_url(
+            "mongodb://app:pw@db1:27017,db2:27018/shop?authSource=app_db&replicaSet=rs0&tlsCertificateKeyFilePassword=x", // gitleaks:allow (test fixture)
+        )
+        .unwrap();
+        assert_eq!(m.host.as_deref(), Some("db1:27017,db2:27018"));
+        assert_eq!(m.database.as_deref(), Some("shop"));
+        assert_eq!(
+            m.options,
+            [
+                ("auth_source", "app_db".to_string()),
+                ("url_options", "replicaSet=rs0".to_string())
+            ]
+        );
+        let m = super::parse_url("mongodb+srv://u@c.example.net/shop").unwrap();
+        assert_eq!(m.host.as_deref(), Some("mongodb+srv://c.example.net"));
+        assert_eq!(m.options, [("auth_source", "shop".to_string())]);
         assert_eq!(super::parse_url("redis://localhost").unwrap().port, None);
     }
 

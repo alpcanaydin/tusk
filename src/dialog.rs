@@ -39,6 +39,8 @@ pub struct ConnDialog {
     picked: crate::engine::Engine,
     /// "Import from URL": the URL field, shown once the button is pressed.
     url: Option<Entity<gpui_kit::component::input::InputState>>,
+    /// The content height the window was last sized to.
+    fitted: std::rc::Rc<std::cell::Cell<Pixels>>,
     _subs: Vec<Subscription>,
 }
 
@@ -160,6 +162,7 @@ impl ConnDialog {
             choosing,
             picked,
             url: None,
+            fitted: Default::default(),
             _subs: vec![sub, ssl_sub, group_sub],
         }
     }
@@ -441,6 +444,17 @@ impl ConnDialog {
                 )
             })?;
         }
+        for key in db::SECRET_OPTIONS {
+            if self.form.save_password && !conn.opt(key).is_empty() {
+                db::save_secret_option(&conn.name, key, conn.opt(key)).map_err(|e| {
+                    tr!(
+                        "conn.credential_error",
+                        store = db::CREDENTIAL_STORE,
+                        error = e
+                    )
+                })?;
+            }
+        }
         // Editing an existing profile: replace it in place (a rename moves
         // its Keychain secrets along); otherwise add or update by name.
         let original = self.form.editing.clone();
@@ -454,6 +468,13 @@ impl ConnDialog {
                 && let Some(sec) = db::load_ssh_secret(old)
             {
                 let _ = db::save_ssh_secret(&conn.name, &sec);
+            }
+            for key in db::SECRET_OPTIONS {
+                if conn.opt(key).is_empty()
+                    && let Some(sec) = db::load_secret_option(old, key)
+                {
+                    let _ = db::save_secret_option(&conn.name, key, &sec);
+                }
             }
             db::delete_secrets(old);
         }
@@ -743,6 +764,44 @@ impl ConnDialog {
                     ])
                     .into_any_element(),
                 );
+                if engine == Engine::Oracle {
+                    if let Some(e) = self.option("wallet") {
+                        rows.push(
+                            line(vec![
+                                label(&tr!("conn.field.wallet")).into_any_element(),
+                                grow(Input::new(&e).into_any_element()),
+                                browse("dlg-wallet", Some("wallet")),
+                            ])
+                            .into_any_element(),
+                        );
+                    }
+                    rows.extend(opt_row(
+                        &tr!("conn.field.wallet_password"),
+                        "wallet_password",
+                    ));
+                    rows.push(
+                        div()
+                            .pl(px(LABEL_W + 8.))
+                            .pb_1()
+                            .text_caption()
+                            .text_color(muted)
+                            .child(tr!("dialog.wallet_hint"))
+                            .into_any_element(),
+                    );
+                }
+                if engine == Engine::MongoDb {
+                    rows.extend(opt_row(&tr!("conn.field.auth_source"), "auth_source"));
+                    rows.extend(opt_row(&tr!("conn.field.url_options"), "url_options"));
+                    rows.push(
+                        div()
+                            .pl(px(LABEL_W + 8.))
+                            .pb_1()
+                            .text_caption()
+                            .text_color(muted)
+                            .child(tr!("dialog.mongo_hosts_hint"))
+                            .into_any_element(),
+                    );
+                }
                 if !matches!(engine, Engine::Redis | Engine::Cassandra | Engine::MongoDb) {
                     rows.push(
                         line(vec![
@@ -959,15 +1018,19 @@ impl ConnDialog {
         };
 
         // Content-fit height (capped to the screen): measure the form.
+        // Only when the content's height changes: a tiling window manager
+        // sets its own size, and fighting it back every frame flickers.
+        let fitted = self.fitted.clone();
         let measure = canvas(
-            |bounds, window, cx| {
+            move |bounds, window, cx| {
                 let viewport = window.viewport_size();
                 let max = window
                     .display(cx)
                     .map(|d| d.bounds().size.height - px(80.))
                     .unwrap_or(px(900.));
                 let height = (bounds.size.height + px(TITLE_H)).min(max).ceil();
-                if (height - viewport.height).abs() > px(0.5) {
+                let changed = (height - fitted.replace(height)).abs() > px(0.5);
+                if changed && (height - viewport.height).abs() > px(0.5) {
                     window.on_next_frame(move |window, _| {
                         window.resize(size(window.viewport_size().width, height));
                     });
@@ -1228,6 +1291,11 @@ impl ConnDialog {
         }
         if let Some(d) = parsed.database {
             set(&self.form.database, d, window, cx);
+        }
+        for (key, v) in parsed.options {
+            if let Some(e) = self.option(key) {
+                set(&e, v, window, cx);
+            }
         }
         let file = parsed.path.as_deref().map(|p| {
             std::path::Path::new(p)

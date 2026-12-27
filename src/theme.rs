@@ -337,7 +337,7 @@ pub fn empty_state(text: impl Into<SharedString>, cx: &App) -> AnyElement {
         .child(
             div()
                 .text_sm()
-                .font_family(crate::settings::table_font())
+                .font_family(crate::settings::ui_font())
                 .child(text.into()),
         )
         .into_any_element()
