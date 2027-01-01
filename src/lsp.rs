@@ -624,6 +624,27 @@ impl CompletionProvider for SqlDocument {
 mod tests {
     use super::{decorate, frame, is_trigger_char, word_prefix};
 
+    /// Server replies parse into the untagged LSP types, numbers included.
+    #[test]
+    fn untagged_replies_with_numbers_parse() {
+        let pos = r#"{"start": {"line": 1, "character": 2}, "end": {"line": 1, "character": 5}}"#;
+        let reply = format!(
+            r#"{{"isIncomplete": false, "items": [{{"label": "users", "kind": 7,
+                "textEdit": {{"range": {pos}, "newText": "users"}}}}]}}"#
+        );
+        let r: lsp_types::CompletionResponse = serde_json::from_str(&reply).unwrap();
+        let lsp_types::CompletionResponse::List(list) = r else {
+            panic!("expected a list");
+        };
+        assert_eq!(
+            list.items[0].kind,
+            Some(lsp_types::CompletionItemKind::CLASS)
+        );
+        let diags = format!(r#"[{{"range": {pos}, "severity": 1, "code": 42, "message": "x"}}]"#);
+        let d: Vec<lsp_types::Diagnostic> = serde_json::from_str(&diags).unwrap();
+        assert_eq!(d[0].code, Some(lsp_types::NumberOrString::Number(42)));
+    }
+
     /// An accepted completion replaces only the word being typed (the kit
     /// used to reuse the first completion's start, so Enter replaced the
     /// line from there), and that word is the prefix the menu matched.

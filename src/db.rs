@@ -2009,6 +2009,32 @@ mod tests {
             .expect("docker PG reachable")
     }
 
+    /// Numbers come back with the digits Postgres printed, not rounded
+    /// through f64.
+    #[test]
+    fn query_rows_keep_exact_numbers() {
+        let pool = pool_for_tests();
+        let sql = r#"SELECT 12345678901234567890.123456789::numeric AS a,
+            100000000000000000000000001::numeric AS b, 1.10::numeric(10,2) AS c,
+            9223372036854775807::bigint AS d, 0.1::float8 AS e, '{"p": 1.50}'::json AS f,
+            42 AS i, NULL AS n, true AS flag"#;
+        let rows = RUNTIME
+            .handle()
+            .block_on(pg_run_query_rows(&pool, sql, 10))
+            .expect("select");
+        let r = &rows[0];
+        assert_eq!(r["a"].to_string(), "12345678901234567890.123456789");
+        assert_eq!(r["b"].to_string(), "100000000000000000000000001");
+        assert_eq!(r["c"].to_string(), "1.10");
+        assert_eq!(r["d"].to_string(), "9223372036854775807");
+        assert_eq!(r["d"].as_i64(), Some(i64::MAX));
+        assert_eq!(r["e"].to_string(), "0.1");
+        assert_eq!(r["f"]["p"].to_string(), "1.50");
+        assert_eq!(r["i"], serde_json::json!(42));
+        assert_eq!(r["n"], serde_json::Value::Null);
+        assert_eq!(r["flag"], serde_json::json!(true));
+    }
+
     #[test]
     fn fetch_schemas_lists_all_three_seed_schemas() {
         let pool = pool_for_tests();

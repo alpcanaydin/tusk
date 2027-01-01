@@ -1380,6 +1380,36 @@ mod tests {
         assert_eq!(sql.matches("INSERT").count(), 1);
     }
 
+    /// A row parsed from Postgres JSON keeps every digit in CSV, JSON and SQL.
+    #[test]
+    fn exact_numbers_survive_every_format() {
+        let row: serde_json::Value = serde_json::from_str(
+            r#"{"a": 12345678901234567890.123456789, "b": 100000000000000000000000001,
+                "c": 1.10, "d": 9223372036854775807, "e": 0.1, "f": {"p": 1.50}}"#,
+        )
+        .unwrap();
+        let cols: Vec<String> = ["a", "b", "c", "d", "e", "f"].map(String::from).to_vec();
+        let rows = vec![cols.iter().map(|c| row[c].clone()).collect::<Vec<_>>()];
+        let digits = [
+            "12345678901234567890.123456789",
+            "100000000000000000000000001",
+            "1.10",
+            "9223372036854775807",
+            "0.1",
+            "1.50",
+        ];
+        for format in [Format::Csv, Format::Json, Format::Sql] {
+            let o = Options {
+                format,
+                ..Options::default()
+            };
+            let out = render(&o, Some(("public", "t")), None, &cols, &rows);
+            for d in digits {
+                assert!(out.contains(d), "{} lost {d}: {out}", o.format.label());
+            }
+        }
+    }
+
     /// NULL stays null in JSON even with the CSV "Convert NULL to EMPTY" on.
     #[test]
     fn referenced_tables_come_first() {

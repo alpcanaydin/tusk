@@ -9,7 +9,7 @@ gpui-kit = { version = "0.6", features = ["tree-sitter-sql"] }
 anyhow = "1"
 futures = "0.3"
 serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["preserve_order"] }
+serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
 sqlx = { version = "0.8", features = ["postgres", "mysql", "sqlite", "runtime-tokio-rustls", "chrono", "uuid", "json"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "process", "io-util", "sync"] }
 dirs = "6"

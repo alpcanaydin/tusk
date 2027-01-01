@@ -307,6 +307,15 @@ mod tests {
         assert_eq!(p.sidebar_layout, SIDEBAR_LAYOUTS[1]);
         assert_eq!(p.sidebar_collapsed_groups, ["Acme"]);
     }
+
+    /// Saved settings with numbers load back as the same numbers.
+    #[test]
+    fn saved_font_sizes_round_trip() {
+        let p: Prefs =
+            serde_json::from_str(r#"{"ui_font_size": 13.5, "table_font_size": 12}"#).unwrap();
+        let back: Prefs = serde_json::from_str(&serde_json::to_string(&p).unwrap()).unwrap();
+        assert_eq!((back.ui_font_size, back.table_font_size), (13.5, 12.0));
+    }
 }
 
 // Behind an `Arc`: render code reads settings per cell, a whole-struct clone
